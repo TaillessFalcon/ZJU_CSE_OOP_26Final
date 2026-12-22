@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>面向算力调度的计算图构建与优化　设计文档</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#ebeff2;font:11.3pt/1.62 "Microsoft YaHei",sans-serif;color:#20364b}section{width:210mm;min-height:297mm;margin:10mm auto;padding:16mm 19mm 21mm;position:relative;background:white;break-after:page}section:last-child{break-after:auto}header,footer{font-size:10pt;color:#476581;display:flex;justify-content:space-between;border-bottom:1px solid #c2d1db;padding-bottom:7px}footer{position:absolute;bottom:12mm;left:19mm;right:19mm;border:0;border-top:1px solid #c2d1db;padding:7px 0 0}h1{font-size:20pt;line-height:1.35;margin:23px 0 13px;letter-spacing:-.4px;color:#112f43}h2{font-size:14pt;color:#087568;margin:20px 0 6px}p{margin:6px 0 9px}table{width:100%;border-collapse:collapse;font-size:10.6pt;margin:12px 0}th,td{padding:7px 10px;border-bottom:1px solid #ccd8df;text-align:left}th{background:#20485c;color:white}tr:nth-child(odd) td{background:#f2f6f8}code,pre{font:11pt/1.5 Consolas,"Microsoft YaHei",monospace}pre{background:#f0f6f6;padding:12px 16px;border-left:3px solid #088579;margin:10px 0}b{color:#105d5b}.num td:not(:first-child),.num th:not(:first-child){text-align:right} @media print{body{background:white}section{margin:0}*{print-color-adjust:exact}}
+</style>
+<section><header>面向对象程序设计<span>选题一　设计文档</span></header>
+<h1>面向算力调度的计算图构建与优化</h1>
+<p>同一张优化图在设备 A 上需要 8.5 ms。增加 B 后，最低负载策略让长乘法在较慢的 B 上执行，整张图用时增至 11.5 ms。按预计完成时刻分配后，长乘法留在 A，总时延降到 7.5 ms。以下结果来自随包示例的 C++ 仿真。</p>
+<h2>程序如何组织一次实验</h2>
+<p>主程序读取 TXT，清理无效节点并保存原图。优化器在副本上依次执行三次变换。逐次校验数值后，程序对原图和优化图分别运行 A 单机与 A、B 双机实验，每组执行三种策略。终端和网页共享同一批记录。</p>
+<table><tr><th>模块</th><th>职责与数据流向</th></tr>
+<tr><td>Graph</td><td>只读接口暴露算子与依赖。改写副本经拓扑校验后返回。</td></tr>
+<tr><td>GraphOptimizer</td><td>依次调用 OptimizationPass，保存图快照和变换记录。</td></tr>
+<tr><td>Scheduler</td><td>虚函数 schedule 返回 Plan，包含设备分配、错误和求解统计。</td></tr>
+<tr><td>Simulator</td><td>封装设备状态，校验容量和依赖，记录时间线与负载。</td></tr>
+<tr><td>结果展示</td><td>ConsolePresenter 打印排程。HtmlReporter 独立生成网页，按阶段、策略和设备匹配实验。</td></tr></table>
+<h2>名称如何变成依赖边</h2>
+<pre>INPUT X 2
+CONST K 4
+OP y MUL X K 8 250000 4 1
+OUTPUT y</pre>
+<p>这条 MUL 记录将 X 与 K 相乘，基准耗时 8 ms。输出张量 y 有 250000 个元素，每个元素 4 字节，共 1 MB。最后一项是独立的静态内存预留量。标量计算验证表达式，张量元数据决定通信量。</p>
+<p>解析器先登记所有定义和行号，再按输入名查找生产者，因而允许前向引用。Kahn 拓扑排序用最小堆按声明顺序处理同时就绪的算子。未排完说明存在环。多次引用同一输入时保留运算位置，只建立一条调度依赖。最后从全部输出反向标记，清理无用分支。</p>
+<footer>计算图与数据流<span>01 / 04</span></footer></section>
+<section><header>面向对象程序设计<span>图优化与类设计</span></header>
+<h1>七个算子如何缩减到四个</h1>
+<p>示例令 X = 2、Y = 3、V = 2，常量 K = 2。原图重复计算 X + Y，用两个结果分别乘以 U = K × K 和 V。最后将两路相加，经过 ReLU 后输出正值，负值归零。</p>
+<pre>原图    sum1 = X + Y      sum2 = X + Y      U = K × K
+        left = sum1 × U   right = sum2 × V
+        total = left + right                out = ReLU(total)
+
+优化图  sum1 = X + Y
+        left = sum1 × 4   right = sum1 × V
+        out = ADD_RELU(left, right)</pre>
+<table><tr><th>变换</th><th>运行算子数</th><th>适用条件和效果</th></tr>
+<tr><td>常量折叠</td><td>7 → 6</td><td>所有输入均为常量时提前求值。U 变为 4。</td></tr>
+<tr><td>消除公共子表达式</td><td>6 → 5</td><td>类型、输入、尺寸、基准耗时和预留量一致才能合并。sum2 改用 sum1。</td></tr>
+<tr><td>算子融合</td><td>5 → 4</td><td>加法结果仅供一个 ReLU 使用且无须单独输出。两者基准耗时均至少 1 ms 时省去一次启动，合计 3 ms，预留量取较大值。</td></tr></table>
+<p>三个派生类 ConstantFoldingPass、CSEPass 和 FusionPass 分别实现 apply。CSE 先找出等价表达式，再优先保留指定输出的名称，统一更新所有消费者。若两个名称都要输出，它们共享一个生产者，输出顺序不变。</p>
+<p>每一步重建依赖并逐项复核所有输出。默认输入得到 30。仅将 V 改为 −6，两路之和为 −10，输出为 0。仅将 X 改为 3，输出为 36。后两例分别检查激活函数和运行时输入是否被正确保留。</p>
+<h2>两层继承让三种策略共用计时规则</h2>
+<p>Scheduler 提供纯虚函数和虚析构函数。主程序通过基类指针调用具体策略。GreedyScheduler 负责拓扑遍历、容量筛选及状态更新，两个子类只重写 selectDevice。MinLoadScheduler 选择累计计算时间最短的设备，EFTScheduler 用只读试算选择最早完成当前算子的设备，平局选 A。</p>
+<p>QuboScheduler 直接继承 Scheduler，一次决定整张图的分配。所有策略都交给 Simulator 重新回放。试算和回放共用 predict，只有 commit 会更新设备状态。</p>
+<footer>优化条件与多态<span>02 / 04</span></footer></section>
+<section><header>面向对象程序设计<span>四组对照实验</span></header>
+<h1>增加设备后，多出的 3 ms 花在哪里？</h1>
+<p>设备 A 的相对算力为 2，预留上限为 8 MB。B 的相对算力为 1，上限为 3 MB。示例中每个算子预留 1 MB，直到整图结束。每台设备串行执行，设备之间可并行。外部输入和常量已在两端就绪，不产生传输。</p>
+<pre>计算耗时 = 算子基准耗时 ÷ 设备相对算力
+跨设备传输时间 = 生产者输出大小 ÷ 2 MB/ms
+开始时刻 = max(设备空闲时刻, 所有输入中最晚的到达时刻)
+完成时刻 = 开始时刻 + 计算耗时</pre>
+<p>同设备传输时间为零。不同设备之间，生产者执行完即可发送数据，允许通信与计算重叠，忽略链路争用。总时延取所有算子的最晚完成时刻。设备负载仅累计计算时间。通信开销按跨设备依赖逐条累加。</p>
+<h2>相同输入和确定的拓扑顺序下的总时延</h2>
+<table class="num"><tr><th>图与设备</th><th>最低负载 / ms</th><th>EFT / ms</th><th>QUBO / ms</th></tr>
+<tr><td>原图　A</td><td>11</td><td>11</td><td>11</td></tr>
+<tr><td>原图　A + B</td><td>10</td><td>9</td><td>8.5</td></tr>
+<tr><td>优化图　A</td><td>8.5</td><td>8.5</td><td>8.5</td></tr>
+<tr><td>优化图　A + B</td><td>11.5</td><td>7.5</td><td>10.5</td></tr></table>
+<h2>第一种分配为何让 A 等了 7 ms</h2>
+<p>优化图的第一次加法在 A 上于第 1 ms 完成。此时 B 空闲，最低负载策略把长乘法交给 B。输入传输 0.5 ms，计算 8 ms，结果传回再用 0.5 ms。A 在第 3 ms 做完短乘法，要到第 10 ms 才能开始融合算子，最终耗时 11.5 ms。</p>
+<p>相对单机，长乘法多用 4 ms，通信增加 1 ms，短乘法并行省去 2 ms，所以整图多用 <b>4 + 1 − 2 = 3 ms</b>。设备等待时长和整图时延增量衡量的是两个不同问题。</p>
+<h2>换用最早完成时间优先</h2>
+<p>EFT 预测长乘法在 A 上第 5 ms 完成，在 B 上第 9.5 ms 完成，因此选 A。短乘法分给 B，结果在第 6 ms 送回 A。融合算子再用 1.5 ms。两种双设备方案传输耗时都为 1 ms，任务放在哪里决定了哪条分支拖慢汇合。</p>
+<footer>数据来自 examples/demo.txt 的仿真输出<span>03 / 04</span></footer></section>
+<section><header>面向对象程序设计<span>进阶求解与测试</span></header>
+<h1>如何验证 QUBO 的解</h1>
+<p>令 xᵢd 表示算子 i 是否分配到设备 d，变量取 0 或 1。Lᵈ 是 d 上的累计计算耗时，T₀ 是同一张图在 A 上的理论串行时间。C 是所有跨设备依赖的传输时间之和，每条边按不同设备的分配变量乘积加权。Mᵈ 表示总预留，Bᵈ 表示设备容量，sᵈ 为二进制编码的非负剩余容量。</p>
+<pre>目标分数 = 各设备负载平方之和 ÷ T₀ + C
+唯一分配惩罚 = P × Σᵢ (Σd xᵢd − 1)²
+容量惩罚 = P × Σd (Mᵈ + sᵈ − Bᵈ)²</pre>
+<p>利用二进制变量的平方等于自身，将交叉项合并到 Q 的上三角。P 取未罚目标上界的两倍。上界为各设备独自执行全图的负载平方和除以 T₀，再加所有边的传输时间。整数约束与浮点成本分别累加，最后再乘权重，避免大容量下小数精度损失。</p>
+<h2>模拟退火与独立枚举</h2>
+<p>从全部分给首台设备开始，每步随机换到其余 m−1 台设备之一，或交换两个算子。改派始终满足唯一分配，允许暂时超容量，最终只保留可行解。降能时接受，升能时按 exp(−ΔE/T) 接受。种子为 2026，温度以首台设备理论串行时延 T₀ 为起点，经 6000 步指数降到 0.001 T₀。单机无需搜索。</p>
+<table class="num"><tr><th>双设备</th><th>可行 / 总数</th><th>退火分数</th><th>枚举最低分</th><th>退火时延</th><th>最短时延</th></tr>
+<tr><td>原图</td><td>64 / 128</td><td>9.59091</td><td>9.59091</td><td>8.5 ms</td><td>8.5 ms</td></tr>
+<tr><td>优化图</td><td>15 / 16</td><td>7.82353</td><td>7.82353</td><td>10.5 ms</td><td>7.5 ms</td></tr></table>
+<p>依次将编号展开为 m 进制，至多检查 65536 种分配。可行解逐项核对直接目标与矩阵能量，并计算固定拓扑顺序下的最短时延。优化图的最低分方案把末尾融合放到 B，两个乘法在 A 串行。负载项没有直接刻画依赖等待，所以最低分仍比最快方案慢 3 ms。枚举结果只用于验证。</p>
+<h2>复现方法与范围</h2>
+<p>在 Windows 解压后双击 Scheduler.exe，或按 README.md 用 PowerShell 7 执行 tests/check.ps1。测试覆盖输出、依赖、容量、温度缩放及多设备分配。仿真只比较给定参数下的调度方案，忽略真实硬件的缓存、带宽竞争与动态内存释放。退火搜索的主机用时另列，不计入仿真总时延。</p>
+<footer>数据来自离线报告的 QUBO 验证页<span>04 / 04</span></footer></section></html>

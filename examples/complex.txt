@@ -1,0 +1,13 @@
+# Forward references and two outputs
+INPUT X 3
+INPUT Y -4
+CONST K 2
+OP final RELU mix 2 125000 4 1
+OP mix ADD long short 3 125000 4 1
+OP long MUL dx dx 7 500000 4 2
+OP short RELU dy 4 125000 4 1
+OP dx ADD X Y 2 125000 4 1
+OP dy MUL Y K 3 125000 4 1
+OP unused MUL X X 5 125000 4 1
+OUTPUT final
+OUTPUT dx

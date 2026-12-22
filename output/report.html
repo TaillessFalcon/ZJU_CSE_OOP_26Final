@@ -1,0 +1,157 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><script type="application/json" id="data">{"bandwidth":2,"stages":[{"id":0,"title":"原图","changes":[],"sources":[["K",2,1],["V",2,0],["X",2,0],["Y",3,0]],"nodes":[{"name":"sum1","type":"ADD","ms":2,"mb":1,"inputs":["X","Y"],"parents":[]},{"name":"sum2","type":"ADD","ms":2,"mb":1,"inputs":["X","Y"],"parents":[]},{"name":"U","type":"MUL","ms":2,"mb":1,"inputs":["K","K"],"parents":[]},{"name":"left","type":"MUL","ms":8,"mb":1,"inputs":["sum1","U"],"parents":[0,2]},{"name":"right","type":"MUL","ms":4,"mb":1,"inputs":["sum2","V"],"parents":[1]},{"name":"total","type":"ADD","ms":2,"mb":1,"inputs":["left","right"],"parents":[3,4]},{"name":"out","type":"RELU","ms":2,"mb":1,"inputs":["total"],"parents":[5]}],"outputs":["out"],"values":[30]},{"id":1,"title":"常量折叠","changes":["U = 4"],"sources":[["K",2,1],["U",4,1],["V",2,0],["X",2,0],["Y",3,0]],"nodes":[{"name":"sum1","type":"ADD","ms":2,"mb":1,"inputs":["X","Y"],"parents":[]},{"name":"sum2","type":"ADD","ms":2,"mb":1,"inputs":["X","Y"],"parents":[]},{"name":"left","type":"MUL","ms":8,"mb":1,"inputs":["sum1","U"],"parents":[0]},{"name":"right","type":"MUL","ms":4,"mb":1,"inputs":["sum2","V"],"parents":[1]},{"name":"total","type":"ADD","ms":2,"mb":1,"inputs":["left","right"],"parents":[2,3]},{"name":"out","type":"RELU","ms":2,"mb":1,"inputs":["total"],"parents":[4]}],"outputs":["out"],"values":[30]},{"id":2,"title":"公共子表达式消除","changes":["sum2 → sum1"],"sources":[["K",2,1],["U",4,1],["V",2,0],["X",2,0],["Y",3,0]],"nodes":[{"name":"sum1","type":"ADD","ms":2,"mb":1,"inputs":["X","Y"],"parents":[]},{"name":"left","type":"MUL","ms":8,"mb":1,"inputs":["sum1","U"],"parents":[0]},{"name":"right","type":"MUL","ms":4,"mb":1,"inputs":["sum1","V"],"parents":[0]},{"name":"total","type":"ADD","ms":2,"mb":1,"inputs":["left","right"],"parents":[1,2]},{"name":"out","type":"RELU","ms":2,"mb":1,"inputs":["total"],"parents":[3]}],"outputs":["out"],"values":[30]},{"id":3,"title":"算子融合","changes":["total + out → out"],"sources":[["K",2,1],["U",4,1],["V",2,0],["X",2,0],["Y",3,0]],"nodes":[{"name":"sum1","type":"ADD","ms":2,"mb":1,"inputs":["X","Y"],"parents":[]},{"name":"left","type":"MUL","ms":8,"mb":1,"inputs":["sum1","U"],"parents":[0]},{"name":"right","type":"MUL","ms":4,"mb":1,"inputs":["sum1","V"],"parents":[0]},{"name":"out","type":"ADD_RELU","ms":3,"mb":1,"inputs":["left","right"],"parents":[1,2]}],"outputs":["out"],"values":[30]}],"runs":[{"devices":[{"name":"A","speed":2,"capacity":8}],"stage":0,"policy":"最低负载","error":"","ms":11,"traffic":0,"load":[11],"used":[7],"tasks":[[0,0,1],[0,1,2],[0,2,3],[0,3,7],[0,7,9],[0,9,10],[0,10,11]],"transfers":[],"score":0,"elapsed":0,"optimal":0,"fastest":0,"feasible":0,"count":0,"bits":0,"penalty":0,"seed":0,"steps":0,"startTemperature":0,"endTemperature":0,"trace":[]},{"devices":[{"name":"A","speed":2,"capacity":8}],"stage":0,"policy":"EFT","error":"","ms":11,"traffic":0,"load":[11],"used":[7],"tasks":[[0,0,1],[0,1,2],[0,2,3],[0,3,7],[0,7,9],[0,9,10],[0,10,11]],"transfers":[],"score":0,"elapsed":0,"optimal":0,"fastest":0,"feasible":0,"count":0,"bits":0,"penalty":0,"seed":0,"steps":0,"startTemperature":0,"endTemperature":0,"trace":[]},{"devices":[{"name":"A","speed":2,"capacity":8}],"stage":0,"policy":"QUBO","error":"","ms":11,"traffic":0,"load":[11],"used":[7],"tasks":[[0,0,1],[0,1,2],[0,2,3],[0,3,7],[0,7,9],[0,9,10],[0,10,11]],"transfers":[],"score":10.999999999999998,"elapsed":0,"optimal":11,"fastest":11,"feasible":1,"count":1,"bits":10,"penalty":28,"seed":2026,"steps":0,"startTemperature":11,"endTemperature":0.010999999999999999,"trace":[[0,10.999999999999998]]},{"devices":[{"name":"A","speed":2,"capacity":8},{"name":"B","speed":1,"capacity":3}],"stage":0,"policy":"最低负载","error":"","ms":10,"traffic":1,"load":[7,8],"used":[4,3],"tasks":[[0,0,1],[1,0,2],[0,1,2],[0,2,6],[1,2,6],[0,6.5,7.5],[1,8,10]],"transfers":[[4,5,6,6.5],[5,6,7.5,8]],"score":0,"elapsed":0,"optimal":0,"fastest":0,"feasible":0,"count":0,"bits":0,"penalty":0,"seed":0,"steps":0,"startTemperature":0,"endTemperature":0,"trace":[]},{"devices":[{"name":"A","speed":2,"capacity":8},{"name":"B","speed":1,"capacity":3}],"stage":0,"policy":"EFT","error":"","ms":9,"traffic":1.5,"load":[8,6],"used":[5,2],"tasks":[[0,0,1],[0,1,2],[1,0,2],[0,2.5,6.5],[1,2.5,6.5],[0,7,8],[0,8,9]],"transfers":[[2,3,2,2.5],[1,4,2,2.5],[4,5,6.5,7]],"score":0,"elapsed":0,"optimal":0,"fastest":0,"feasible":0,"count":0,"bits":0,"penalty":0,"seed":0,"steps":0,"startTemperature":0,"endTemperature":0,"trace":[]},{"devices":[{"name":"A","speed":2,"capacity":8},{"name":"B","speed":1,"capacity":3}],"stage":0,"policy":"QUBO","error":"","ms":8.5,"traffic":0.5,"load":[8,6],"used":[5,2],"tasks":[[0,0,1],[1,0,2],[0,1,2],[0,2,6],[1,2,6],[0,6.5,7.5],[0,7.5,8.5]],"transfers":[[4,5,6,6.5]],"score":9.5909090909090935,"elapsed":5.0220000000000002,"optimal":9.5909090909090917,"fastest":8.5,"feasible":64,"count":128,"bits":19,"penalty":116,"seed":2026,"steps":6000,"startTemperature":11,"endTemperature":0.010999999999999999,"trace":[[0,10.999999999999998],[1,9.9545454545454568],[2,9.8181818181818183],[50,9.5909090909090935]]},{"devices":[{"name":"A","speed":2,"capacity":8}],"stage":3,"policy":"最低负载","error":"","ms":8.5,"traffic":0,"load":[8.5],"used":[4],"tasks":[[0,0,1],[0,1,5],[0,5,7],[0,7,8.5]],"transfers":[],"score":0,"elapsed":0,"optimal":0,"fastest":0,"feasible":0,"count":0,"bits":0,"penalty":0,"seed":0,"steps":0,"startTemperature":0,"endTemperature":0,"trace":[]},{"devices":[{"name":"A","speed":2,"capacity":8}],"stage":3,"policy":"EFT","error":"","ms":8.5,"traffic":0,"load":[8.5],"used":[4],"tasks":[[0,0,1],[0,1,5],[0,5,7],[0,7,8.5]],"transfers":[],"score":0,"elapsed":0,"optimal":0,"fastest":0,"feasible":0,"count":0,"bits":0,"penalty":0,"seed":0,"steps":0,"startTemperature":0,"endTemperature":0,"trace":[]},{"devices":[{"name":"A","speed":2,"capacity":8}],"stage":3,"policy":"QUBO","error":"","ms":8.5,"traffic":0,"load":[8.5],"used":[4],"tasks":[[0,0,1],[0,1,5],[0,5,7],[0,7,8.5]],"transfers":[],"score":8.5,"elapsed":0,"optimal":8.5,"fastest":8.5,"feasible":1,"count":1,"bits":7,"penalty":21,"seed":2026,"steps":0,"startTemperature":8.5,"endTemperature":0.0085000000000000006,"trace":[[0,8.5]]},{"devices":[{"name":"A","speed":2,"capacity":8},{"name":"B","speed":1,"capacity":3}],"stage":3,"policy":"最低负载","error":"","ms":11.5,"traffic":1,"load":[4.5,8],"used":[3,1],"tasks":[[0,0,1],[1,1.5,9.5],[0,1,3],[0,10,11.5]],"transfers":[[0,1,1,1.5],[1,3,9.5,10]],"score":0,"elapsed":0,"optimal":0,"fastest":0,"feasible":0,"count":0,"bits":0,"penalty":0,"seed":0,"steps":0,"startTemperature":0,"endTemperature":0,"trace":[]},{"devices":[{"name":"A","speed":2,"capacity":8},{"name":"B","speed":1,"capacity":3}],"stage":3,"policy":"EFT","error":"","ms":7.5,"traffic":1,"load":[6.5,4],"used":[3,1],"tasks":[[0,0,1],[0,1,5],[1,1.5,5.5],[0,6,7.5]],"transfers":[[0,2,1,1.5],[2,3,5.5,6]],"score":0,"elapsed":0,"optimal":0,"fastest":0,"feasible":0,"count":0,"bits":0,"penalty":0,"seed":0,"steps":0,"startTemperature":0,"endTemperature":0,"trace":[]},{"devices":[{"name":"A","speed":2,"capacity":8},{"name":"B","speed":1,"capacity":3}],"stage":3,"policy":"QUBO","error":"","ms":10.5,"traffic":1,"load":[7,3],"used":[3,1],"tasks":[[0,0,1],[0,1,5],[0,5,7],[1,7.5,10.5]],"transfers":[[1,3,5,5.5],[2,3,7,7.5]],"score":7.8235294117647056,"elapsed":3.496,"optimal":7.8235294117647056,"fastest":7.5,"feasible":15,"count":16,"bits":13,"penalty":89,"seed":2026,"steps":6000,"startTemperature":8.5,"endTemperature":0.0085000000000000006,"trace":[[0,8.5],[1,8.0882352941176485],[17,7.8235294117647056]]}]}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算图调度实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.65 "Microsoft YaHei",sans-serif;background:#f4f6f9;color:#142b40;font-variant-numeric:tabular-nums}
+nav{position:fixed;inset:0 auto 0 0;width:214px;background:#102b3c;padding:36px 18px;color:white;display:flex;flex-direction:column;gap:6px}
+nav strong{font-size:19px;margin:0 10px 32px}nav small{overflow:auto;overflow-wrap:anywhere;margin:auto 10px 0;color:#b0c6d1;line-height:2}
+button{font:inherit;cursor:pointer;border:0;border-radius:7px;padding:10px 16px;color:inherit;background:#e2e9ef}
+nav button{display:block;text-align:left;background:none;color:#c7d9e5}nav button span{font:13px Consolas;margin-right:16px;color:#79bec1}
+button:hover{filter:brightness(.94)}nav button:hover,nav button.active{background:#214656;color:white}
+main{margin-left:214px;padding:4vh 5vw 60px;max-width:1460px}header,.flex{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{font-size:14px;color:#556b80;padding-bottom:16px;border-bottom:1px solid #d4dfe6}
+em{color:#08766a;font-style:normal;font-weight:bold}h1{font-size:clamp(26px,3vw,46px);letter-spacing:-.04em;margin:30px 0 6px;line-height:1.35}h2{font-size:21px;margin:0 0 14px}
+p{color:#526778;margin:5px 0 18px}article{padding:24px 28px;background:white;border:1px solid #dde6ec;border-radius:12px;margin:18px 0;overflow:auto}
+.primary,.chosen{background:#08786f;color:white}.primary{padding:12px 22px;margin-top:8px}
+.bar{display:grid;grid-template-columns:178px 1fr 105px;gap:16px;align-items:center;margin:26px 0;font-weight:bold}
+.bar span{overflow-wrap:anywhere}.bar b{text-align:right;font-size:24px}.bar b small{font-size:14px}
+.track{background:#edf2f6;border-radius:5px;overflow:hidden;height:33px}.track div{height:100%;border-radius:5px}
+.insight{font-size:18px;line-height:1.8;margin:22px 0;color:#183d4e}small{font-size:13px;color:#526778}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}td,th{padding:10px 12px;text-align:left;border-bottom:1px solid #e3eaf0}th{color:#526778;font-size:13px;background:#edf3f6}td button{padding:4px 8px}
+.lane{display:grid;grid-template-columns: minmax(56px,8%) 1fr;overflow-wrap:anywhere;align-items:center;font-size:13px;margin:5px 0}.rail{height:32px;position:relative;background:repeating-linear-gradient(90deg,#f1f5f8 0 calc(20% - 1px),#d9e3eb calc(20% - 1px) 20%)}
+.block{position:absolute;overflow:hidden;white-space:nowrap;text-align:center;color:white;line-height:32px;height:32px;border-radius:4px;box-shadow:inset 0 0 0 1px white}
+.wait{color:#735730;background:repeating-linear-gradient(135deg,#f7ebd6 0 4px,#fef6e9 4px 8px)}
+.axis{display:flex;justify-content:space-between;color:#526778}
+details{margin-top:12px}summary{cursor:pointer;color:#08766a}svg{display:block}section{margin:18px 0}
+@media(max-width:820px){nav{position:static;width:100%;padding:10px;flex-direction:row;overflow:auto}nav strong,nav small,nav span{display:none}nav button{white-space:nowrap;padding:7px 10px}main{margin:0;padding:16px}article{padding:16px}.bar{grid-template-columns:1fr 90px;gap:5px}.bar b{font-size:20px;grid-area:1/2}.track{grid-area:2/1/3/3;height:20px}}
+@media print{nav,button{display:none}main{margin:0}article{break-inside:avoid}*{print-color-adjust:exact}}
+</style></head><body><nav><strong>计算图调度实验室</strong><div id="menu" style="display:contents"></div><small id="spec"></small></nav>
+<main><header><b>面向算力调度的计算图构建与优化</b><em>✓ 各阶段输出一致</em></header><div id="view"></div></main>
+<script>
+'use strict';
+const {stages:S,runs:R,bandwidth}=JSON.parse(document.querySelector('#data').textContent);
+const view=document.querySelector('#view'),menu=document.querySelector('#menu');
+S.sort((a,b)=>a.id-b.id);
+const original=S[0],optimized=S[S.length-1];
+const fmt=x=>Math.abs(x)>0&&Math.abs(x)<1e-5?x.toPrecision(4):Number(x.toFixed(5)).toString();
+const ms=x=>fmt(x)+' ms',graph=r=>r.stage===original.id?'原图':'优化图';
+const config=r=>r.devices.map(d=>d.name).join(' + ');
+const {devices:all}=R.reduce((a,b)=>a.devices.length>b.devices.length?a:b);
+const groups=new Set(R.map(r=>r.stage+'|'+config(r))).size;
+const names=['实验首页','设备时间线','图优化过程',groups===4?'四组对照':'实验对照','QUBO 验证'];
+const lookup=(stage,policy,devices)=>R.find(r=>r.stage===stage && r.policy===policy &&
+ r.devices.length===devices.length && r.devices.every((d,i)=>d.name===devices[i].name));
+const baseline=lookup(optimized.id,'最低负载',all.slice(0,1));
+const load=lookup(optimized.id,'最低负载',all),eft=lookup(optimized.id,'EFT',all);
+document.querySelector('#spec').innerHTML=all.map(d=>'设备 '+d.name+'　'+fmt(d.speed)+' 倍算力　'+d.capacity+' MB').join('<br>')+'<br>链路带宽　'+fmt(bandwidth)+' GB/s';
+const value=s=>s.outputs.map((x,i)=>x+' = '+s.values[i]).join('，');
+function table(headers,rows){
+ return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function compare(a,b){
+ if(a.error||b.error)return '缺少可行结果，无法比较';
+ const delta=b.ms-a.ms;
+ return Math.abs(delta)<1e-9?'时延持平':(delta>0?'慢了 ':'快了 ')+ms(Math.abs(delta));
+}
+function home(){
+ const a=baseline,b=load,c=eft,solo=all.length===1;
+ const shown=solo?[b,c]:[a,b,c],limit=Math.max(...shown.map(r=>r.ms))||1;
+ const title=solo?'单设备上两种策略耗时相同吗？':a.error||b.error?'当前设备能完成这张图吗？':b.ms>a.ms+1e-9?'为什么增加算力，程序反而变慢？':'增加设备，程序能快多少？';
+ const intro=solo?'固定优化图和输入，比较两种策略。':'固定优化图和输入，先增加设备，再更换调度策略。';
+ return '<h1>'+title+'</h1><p>'+intro+'以下时间来自仿真。</p><article><div class="flex"><h2>从开始到最后一个算子完成</h2><small>总时延，越短越好</small></div>'+
+ shown.map((r,i)=>'<div class="bar"><span>'+config(r)+'　'+(r===a&&!solo?'单独执行':r===c?'最早完成 EFT':r.policy)+'</span>'+
+ (r.error?'<small>'+r.error+'</small>':'<div class="track"><div style="width:'+100*r.ms/limit+'%;background:'+['#476689','#cf6a37','#088579'][i]+'"></div></div><b>'+fmt(r.ms)+' <small>ms</small></b>')+'</div>').join('')+
+ '<div class="insight">'+(solo?'':'按最低负载分配，加入 '+all.slice(1).map(d=>d.name).join('、')+' 后'+compare(a,b)+'。<br>')+'保持设备不变，改用最早完成时间优先后'+compare(b,c)+'。</div>'+
+ '<button class="primary" onclick="show(1)">查看等待原因　→</button></article>'+
+ '<div class="flex"><small>运行算子　'+original.nodes.length+' → '+optimized.nodes.length+'　　输出　'+value(optimized)+'</small><button onclick="show(3)">完整实验数据</button></div>';
+}
+function block(start,end,max,color,label,wait=false){
+ return '<div class="block '+(wait?'wait':'')+'" title="'+label+'　'+fmt(start)+' – '+ms(end)+'" style="left:'+start/max*100+'%;width:'+(end-start)/max*100+'%;'+(wait?'':'background:'+color)+'">'+((end-start)/max>.072?label:'')+'</div>';
+}
+function timeline(r,max){
+ const g=S.find(s=>s.id===r.stage),node=i=>g.nodes[i].name,device=d=>r.devices[d].name;
+ if(r.error)return '<article>'+r.policy+'　'+r.error+'</article>';
+ let html='<article><div class="flex"><h2>'+graph(r)+'　'+config(r)+'　'+r.policy+'</h2><b>'+ms(r.ms)+'</b></div>';
+ let waits=[];
+ r.load.forEach((v,d)=>{
+   let last=0;
+   html+='<div class="lane">'+device(d)+'<div class="rail">';
+   r.tasks.forEach(([k,a,b],i)=>{
+    if(k!==d)return;
+    if(a>last+1e-9){
+     html+=block(last,a,max,'','等待 '+fmt(a-last),true);
+     const deps=g.nodes[i].parents.map(p=>[p,r.transfers.find(([from,to])=>from===p&&to===i)?.[3]??r.tasks[p][2]]).sort((a,b)=>b[1]-a[1]);
+     waits.push(device(d)+' 在 '+fmt(last)+' 至 '+ms(a)+' 等待 '+(deps.length?node(deps[0][0]):'输入')+'，随后执行 '+node(i)+'。');
+    }
+    html+=block(a,b,max,d?'#087e74':'#42658e',node(i));last=b;
+   });
+   html+='</div></div>';
+ });
+ const links=[];
+ for(const [p,i,a,b] of r.transfers){
+   let j=links.findIndex(x=>x.end<=a);
+   if(j<0){j=links.length;links.push({end:0,s:''})}
+   links[j].end=b;links[j].s+=block(a,b,max,'#ce6630',node(p)+' → '+node(i));
+ }
+ html+=links.map(x=>'<div class="lane">传输<div class="rail">'+x.s+'</div></div>').join('');
+ html+='<div class="lane">ms<div class="axis">'+Array.from({length:6},(_,i)=>'<span>'+fmt(i*max/5)+'</span>').join('')+'</div></div>';
+ html+='<small>'+waits.join(' ')+'</small><details><summary>算子明细与跨设备传输</summary>'+
+ table(['算子','设备','开始 / ms','结束 / ms','计算 / ms'],r.tasks.map(([d,a,b],i)=>[node(i),device(d),fmt(a),fmt(b),fmt(b-a)]));
+ if(r.transfers.length)html+=table(['跨设备依赖','大小 / MB','出发 / ms','到达 / ms'],r.transfers.map(([p,i,a,b])=>[node(p)+' → '+node(i),fmt(g.nodes[p].mb),fmt(a),fmt(b)]));
+ return html+'</details></article>';
+}
+function lines(i){
+ const list=i<0?[load,eft]:[R[i]];
+ const limit=Math.max(.00001,...list.map(r=>r.ms));
+ return '<h1>设备何时能开始下一步？</h1><p>蓝色和绿色表示计算，橙色表示跨设备传输，斜纹表示等待输入。悬停可查看起止时刻。</p><div class="flex"><button onclick="show(1)">对比两种贪心策略</button><button onclick="show(3)">选择其他实验</button></div>'+list.map(r=>timeline(r,limit)).join('');
+}
+function diagram(s){
+ const layers=[],pos=[],level=[];
+ s.nodes.forEach((op,i)=>{
+  const l=1+Math.max(-1,...op.parents.map(p=>level[p]));level[i]=l;
+  (layers[l]||(layers[l]=[])).push(i);
+ });
+ if(!layers.length)return '<p>所有输出可直接读取。</p>';
+ const height=Math.max(...layers.map(a=>a.length))*84;
+ layers.forEach((group,l)=>group.forEach((i,k)=>pos[i]=[l*204+4,(k+.5)*height/group.length]));
+ let paths='',nodes='';
+ s.nodes.forEach((op,i)=>{
+  const [x,y]=pos[i];
+  for(const p of op.parents){
+   const [a,b]=pos[p];
+   paths+='<path d="M '+(a+150)+' '+b+' C '+(a+178)+' '+b+' '+(x-28)+' '+y+' '+(x-3)+' '+y+'" fill="none" stroke="#7691a3" stroke-width="2" marker-end="url(#arrow'+s.nodes.length+')"/>';
+  }
+  nodes+='<g transform="translate('+x+' '+y+')"><title>'+op.name+' = '+op.type+'('+op.inputs.join(', ')+')</title><rect y="-31" width="150" height="62" rx="9" fill="#e5f3ef" stroke="#77b9ac"/><text x="75" y="-6" text-anchor="middle" font-weight="bold" fill="#085c56">'+op.name.slice(0,14)+'</text><text x="75" y="16" font-size="12" text-anchor="middle" fill="#35566b">'+op.type+'　'+fmt(op.ms)+' ms</text></g>';
+ });
+ return '<svg width="'+(layers.length*204-42)+'" height="'+height+'"><defs><marker id="arrow'+s.nodes.length+'" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#7691a3"/></marker></defs>'+paths+nodes+'</svg>';
+}
+function graphs(){
+ return '<h1>哪些计算可以省去？</h1><p>按依赖从左向右读取。节点标出基准耗时，输入与常量由设备直接读取。</p><article>'+
+ table(['阶段','算子数','变换记录','输出'],S.map((s,i)=>[s.title,s.nodes.length,(i===0&&s.changes.length?'清理无效节点 ':'')+(s.changes.join('，')||'无'),value(s)]))+'</article>'+
+ [original,optimized].map((s,i)=>{return '<article><h2>'+(i?'优化图':'原图')+'　'+s.nodes.length+' 个算子</h2><small>'+s.sources.map(([x,v,c])=>(c?'常量 ':'输入 ')+x+' = '+v).join('　')+'</small>'+diagram(s)+'<details><summary>查看算子名称和张量</summary>'+table(['名称','类型','输入','数据量 / MB'],s.nodes.map(n=>[n.name,n.type,n.inputs.join('，'),fmt(n.mb)]))+'</details></article>'}).join('');
+}
+function experiments(){
+ return '<h1>'+groups+' 组实验对照</h1><p>计算负载和传输耗时可以重叠。负载和内存按设备列的顺序排列，各列时间单位均为 ms。</p><article>'+
+ table(['计算图','设备','策略','总时延','计算负载','内存 / MB','传输','排程'],R.map((r,i)=>[graph(r),config(r),r.policy,...(r.error?[r.error,'—','—','—','—']:['<b>'+fmt(r.ms)+'</b>',r.load.map(fmt).join(' / '),r.used.join(' / '),fmt(r.traffic),'<button onclick="show(1,'+i+')">详情</button>'])]))+'</article>';
+}
+function qubo(){
+ return '<h1>得分最低的分配也最快吗？</h1><p>对每种可行分配分别计算负载平方和除以单机时间，再加传输开销得到分数。用统一仿真器另算总时延。</p>'+
+ R.filter(r=>r.policy==='QUBO').sort((a,b)=>b.devices.length-a.devices.length||b.stage-a.stage).map(r=>{
+ const i=R.indexOf(r),valid=!r.error&&r.feasible;
+ let h='<article><h2>'+graph(r)+'　'+config(r)+'</h2><p>可行分配 '+(r.count?r.feasible+' / '+r.count:'未枚举')+'　　二进制变量 '+r.bits+'　　惩罚系数 '+fmt(r.penalty)+'　　求解用时 '+ms(r.elapsed)+'</p>';
+ if(r.error)h+='<p>'+r.error+'</p>';
+ h+=table(['指标','求解结果','枚举最优','差距'],[['模型分数',r.error?'—':fmt(r.score),r.feasible?fmt(r.optimal):'—',valid?fmt(r.score-r.optimal):'—'],['仿真时延',r.error?'—':ms(r.ms),r.feasible?ms(r.fastest):'—',valid?ms(r.ms-r.fastest):'—']]);
+ if(r.trace.length&&r.load.length>1){
+   h+='<section><b>退火过程中的最佳可行分数</b><p>种子 '+r.seed+'，温度从 '+fmt(r.startTemperature)+' 降到 '+fmt(r.endTemperature)+'，共 '+r.steps+' 步。仅列出更新最佳分数的时刻。</p>'+
+   table(['迭代步','最低分数'],r.trace.map(([k,v])=>[k,fmt(v)]))+'</section>';
+ }
+ return h+'<button onclick="show(1,'+i+')">查看排程</button></article>';
+ }).join('');
+}
+function show(page,index=-1){
+ menu.innerHTML=names.map((name,i)=>'<button class="'+(page===i?'active':'')+'" onclick="show('+i+')"><span>0'+(i+1)+'</span>'+name+'</button>').join('');
+ view.innerHTML=[home,lines,graphs,experiments,qubo][page](index);window.scrollTo(0,0);
+}
+show(0);
+</script></body></html>

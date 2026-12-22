@@ -1,0 +1,15 @@
+# Values used for scalar verification
+INPUT X 2
+INPUT Y 3
+INPUT V 2
+CONST K 2
+
+# OP name type inputs...  base_ms elements bytes_per_element reserved_MB
+OP sum1 ADD X Y 2 250000 4 1
+OP sum2 ADD X Y 2 250000 4 1
+OP U MUL K K 2 250000 4 1
+OP left MUL sum1 U 8 250000 4 1
+OP right MUL sum2 V 4 250000 4 1
+OP total ADD left right 2 250000 4 1
+OP out RELU total 2 250000 4 1
+OUTPUT out

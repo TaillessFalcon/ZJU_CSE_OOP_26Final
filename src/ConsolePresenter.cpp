@@ -1,0 +1,47 @@
+#include "Report.h"
+#include <ostream>
+using namespace std;
+
+void ConsolePresenter::print(ostream& out,const vector<Stage>& stages,const vector<Run>& runs) const {
+    for (const auto& st:stages) {
+        const Graph& g=st.graph;
+        out << "\n" << st.title << "  " << g.nodes().size() << " 个算子\n";
+        for (const auto& change:st.changes) out << "  " << change << '\n';
+        for (const Op& op:g.nodes()) {
+            out << "  " << op.out.name << " = " << op.type << "(";
+            for (const auto& name:op.inputs) out << name << " ";
+            out << ")  " << op.ms << " ms  " << op.out.mb() << " MB\n";
+        }
+        auto values=g.evaluate();
+        for (size_t j=0;j<values.size();++j)
+            out << "  " << g.outputs()[j] << " = " << values[j] << '\n';
+    }
+    for (const Run& run:runs) {
+        const Result& r=run.result;
+        const SolverStats& stats=run.plan.stats;
+        const Graph& g=stages.at(run.stage).graph;
+        out << '\n' << (run.stage?"优化图":"原图") << "  ";
+        for (size_t i=0;i<run.devices.size();++i) out << (i?"+":"") << run.devices[i].name;
+        out << "  " << run.policy << "  ";
+        if (!run.plan.error.empty()) out << run.plan.error << '\n';
+        else {
+            out << "总时延 " << r.latency << " ms  传输 " << r.traffic << " ms\n";
+            for (size_t d=0;d<run.devices.size();++d)
+                out << run.devices[d].name << "  负载 " << r.load[d] << " ms  预留 " << r.used[d]
+                    << "/" << run.devices[d].capacity << " MB\n";
+            out << "算子\t设备\t开始(ms)\t结束(ms)\n";
+            for (size_t i=0;i<r.tasks.size();++i) {
+                const Task& t=r.tasks[i];
+                out << g.nodes()[i].out.name << "\t" << run.devices[t.device].name
+                    << "\t" << t.start << "\t" << t.end << '\n';
+            }
+        }
+        if (stats.bits || stats.candidates) {
+            if (stats.candidates) out << "可行 " << stats.feasible << "/" << stats.candidates;
+            else out << "未枚举";
+            out << "  求解用时 " << stats.elapsed << " ms\n";
+            if (run.plan.error.empty()) out << "模型分数 " << stats.score << '\n';
+            if (stats.feasible) out << "最低分 " << stats.optimum << "  最短时延 " << stats.fastest << " ms\n";
+        }
+    }
+}
