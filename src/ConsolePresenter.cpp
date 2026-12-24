@@ -42,6 +42,17 @@ void ConsolePresenter::print(ostream& out,const vector<Stage>& stages,const vect
             out << "  求解用时 " << stats.elapsed << " ms\n";
             if (run.plan.error.empty()) out << "模型分数 " << stats.score << '\n';
             if (stats.feasible) out << "最低分 " << stats.optimum << "  最短时延 " << stats.fastest << " ms\n";
+            if (!stats.shortlist.empty()) {
+                out << "下标\t模型分数\t时延(ms)\t设备顺序\n";
+                for (size_t i=0;i<stats.shortlist.size();++i) {
+                    const Candidate& c=stats.shortlist[i];
+                    out << i << "\t" << c.score << "\t" << c.latency << "\t";
+                    for (int d:c.allocation) out << run.devices.at(d).name << " ";
+                    if (i==0) out << " 原版";
+                    if (i==stats.winner) out << " 复选采用";
+                    out << "\n";
+                }
+            }
         }
     }
 }

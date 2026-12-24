@@ -24,7 +24,13 @@ function Read-Experiment {
 if ($LASTEXITCODE -ne 0) { throw 'Default demo failed' }
 $result = Read-Experiment
 Assert-Result (($result.stages.nodes.Count -eq 22) -and (($result.stages | ForEach-Object { $_.nodes.Count }) -join ',') -eq '7,6,5,4') 'stages'
-Assert-Result (($result.runs.ms -join ',') -eq '11,11,11,10,9,8.5,8.5,8.5,8.5,11.5,7.5,10.5') '12 schedules'
+$original = @($result.runs | Where-Object { $_.policy -ne 'QUBO 复选' })
+Assert-Result (($original.ms -join ',') -eq '11,11,11,10,9,8.5,8.5,8.5,8.5,11.5,7.5,10.5') '12 original schedules'
+$extra = @($result.runs | Where-Object { $_.policy -eq 'QUBO 复选' })
+Assert-Result (($extra.ms -join ',') -eq '8.5,7.5') 'two replay selections'
+$demoQ = $result.runs[11]
+Assert-Result (($demoQ.shortlist.latency -join ',') -eq '10.5,7.5,10,8.5' -and $demoQ.winner -eq 1) 'four distinct candidates and winner'
+Assert-Result ($result.runs[5].winner -eq 0) 'keep original on no improvement'
 Assert-Result ($result.stages[3].values[0] -eq 30) 'out=30'
 Assert-Result ($result.runs[5].feasible -eq 64 -and $result.runs[11].feasible -eq 15) 'capacity enumeration'
 Assert-Result ($result.runs[3].used[1] -eq 3 -and $result.runs[9].traffic -eq 1) 'memory and transfers'
@@ -55,10 +61,14 @@ $same = Invoke-GraphCheck $one
 Assert-Result ($same.runs[6].ms -eq $same.runs[9].ms) 'equal'
 $fixed = Invoke-GraphCheck ($one.Replace('INPUT','CONST'))
 Assert-Result ($fixed.runs[11].ms -eq 0 -and $fixed.stages[3].values[0] -eq 9) 'constant only'
+Assert-Result ($fixed.runs[11].shortlist.Count -eq 0) 'no selection on empty graph'
 $fast = Invoke-GraphCheck "INPUT X 3`nOP a MUL X X 10 1000 4 1`nOP b ADD X X 2 1000 4 1`nOUTPUT a`nOUTPUT b"
 Assert-Result ($fast.runs[9].ms -lt $fast.runs[6].ms) 'speedup'
 $over = Invoke-GraphCheck ($one.Replace('4 1','4 9'))
 Assert-Result ($over.runs[11].error -and !$over.runs[11].feasible) 'infeasible'
+Assert-Result ($over.runs[11].shortlist.Count -eq 0) 'no selection when infeasible'
+$onlyA = Invoke-GraphCheck ($one.Replace('4 1','4 4'))
+Assert-Result ($onlyA.runs[11].shortlist.Count -eq 1 -and $onlyA.runs[11].winner -eq 0) 'only one feasible allocation'
 $extra = Invoke-GraphCheck ($demo+"`nOUTPUT total")
 Assert-Result ($extra.stages[3].nodes.Count -eq 5) 'fusion guard'
 foreach ($bad in @($one.Replace('X X','Z X'),$one.Replace('X X','y X'),$one.Replace('X X','X'),$one.Replace('OUTPUT y','OUTPUT z'),($one+"`nINPUT X 5"),$one.Replace('4 1','4 -1'))) {

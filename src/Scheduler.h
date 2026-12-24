@@ -1,5 +1,5 @@
 #pragma once
-#include "Simulator.h"
+#include "Rerank.h"
 #include <utility>
 
 struct SolverStats {
@@ -8,6 +8,8 @@ struct SolverStats {
     int candidates=0, feasible=0, bits=0, steps=0;
     unsigned seed=0;
     std::vector<std::pair<int,double> > trace;
+    std::vector<Candidate> shortlist; // 最终按原方案、备选方案的顺序保存
+    std::size_t winner = 0;
 };
 
 struct Plan {
