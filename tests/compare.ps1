@@ -10,6 +10,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
     & (Join-Path (Get-Location) $exe)
     if ($LASTEXITCODE -ne 0) { throw 'Comparison failed' }
+    $run = Join-Path 'output/comparisons' ([DateTime]::UtcNow.ToString("yyyyMMddTHHmmssfffffffZ"))
+    New-Item -ItemType Directory -Path $run | Out-Null
+    Copy-Item -LiteralPath 'output/annealing-125.csv','output/annealing-scale.csv','examples/demo.txt' -Destination $run
+    Write-Output "Archive $run"
     Import-Csv -LiteralPath 'output/annealing-scale.csv' | Format-Table -AutoSize
 } finally {
     if (Test-Path -LiteralPath $exe) { Remove-Item -LiteralPath $exe }

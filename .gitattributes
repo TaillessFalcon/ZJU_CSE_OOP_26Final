@@ -1,0 +1,6 @@
+# Keep the byte representation verified by the experiment manifest on Windows.
+experiments/reference/*.csv text eol=lf
+experiments/reference/*.json text eol=lf
+experiments/reference/*.html text eol=lf
+experiments/reference/*.zip binary
+docs/*.png binary

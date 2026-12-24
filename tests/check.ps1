@@ -75,6 +75,14 @@ Assert-Result (($h.tasks[4] -join ',') -eq '1,0,2.5' -and $h.tasks[1][1] -eq 2.5
 $swap = Invoke-GraphCheck ($gapText -replace '(OP short [^\r\n]+)\r?\n(OP long [^\r\n]+)',"`$2`n`$1")
 $other = $swap.runs | Where-Object { $_.policy -eq 'HEFT' -and $_.stage -eq 3 }
 Assert-Result ($other.ms -eq $h.ms -and $swap.runs[10].ms -ne $gap.runs[10].ms) 'declaration order sensitivity'
+$cse = Invoke-GraphCheck ([IO.File]::ReadAllText("$scratch/examples/cse-cost.txt"))
+$best = $cse.trials[$cse.winner]
+$allOn = @($cse.trials | Where-Object { $_.stage -eq 7 } | ForEach-Object { $_.ms })
+Assert-Result ($best.stage -eq 0 -and $best.ms -eq 8 -and ($allOn | Measure-Object -Minimum).Minimum -eq 10) 'retain duplicated computation when sharing costs more'
+& "$scratch/Scheduler.exe" --hardware "$scratch/examples/heterogeneous.cfg" "$scratch/examples/demo.txt" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'hardware mode' }
+$hardware = Read-Experiment
+Assert-Result ($hardware.contention -and $hardware.links[0][1] -eq 1 -and $hardware.links[1][0] -eq 1.5 -and $hardware.runs[11].error -and $hardware.runs[-1].memory.Count -eq 3) 'hardware report and disabled static models'
 $miss=Invoke-GraphCheck ([IO.File]::ReadAllText("$scratch/examples/rerank-miss.txt"))
 $missTop=$miss.runs | Where-Object { $_.policy -eq 'QUBO 复选' -and $_.stage -eq $miss.stages[-1].id }
 Assert-Result ($missTop.ms -eq 7.5 -and (Get-LatencyRun $miss).ms -eq 6.5 -and $miss.runs[11].fastest -eq 6.5) 'replay misses the fastest allocation when it is outside the shortlist'

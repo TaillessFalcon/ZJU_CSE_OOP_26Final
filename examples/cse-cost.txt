@@ -1,0 +1,9 @@
+# Sharing a cheap 16 MB result introduces expensive inter-device transfers.
+INPUT X 2
+INPUT Y 3
+OP sumA ADD X Y 2 4000000 4 1
+OP sumB ADD X Y 2 4000000 4 1
+OP long MUL sumA X 12 250000 4 1
+OP short MUL sumB Y 6 250000 4 1
+OUTPUT long
+OUTPUT short

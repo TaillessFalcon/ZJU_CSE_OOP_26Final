@@ -1,0 +1,8 @@
+/output/run-*/
+/output/study-*/
+/output/annealing-*.csv
+/output/comparisons/
+/penalty.exe
+/resources.exe
+/compare-*.exe
+__pycache__/
