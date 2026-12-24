@@ -73,6 +73,13 @@ static void summarize(ostream& s,const Run& run) {
       << ",\"startTemperature\":" << a.startTemperature << ",\"endTemperature\":" << a.endTemperature << ",\"trace\":[";
     k=0;
     for (auto& p:a.trace) s << (k++?",":"") << "[" << p.first << "," << p.second << "]";
+    s << "],\"winner\":" << a.winner << ",\"shortlist\":[";
+    for (size_t i=0;i<a.shortlist.size();++i) {
+        const Candidate& c=a.shortlist[i];
+        s << (i?",":"") << "{\"score\":" << c.score << ",\"latency\":" << c.latency << ",\"allocation\":";
+        numbers(s,c.allocation);
+        s << "}";
+    }
     s << "]}";
 }
 

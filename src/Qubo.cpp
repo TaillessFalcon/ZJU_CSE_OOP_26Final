@@ -165,11 +165,16 @@ void QuboScheduler::anneal(const Graph& g,const Devices& ds,const Qubo& model,Pl
                 value=candidate;
             }
         }
-        if ((plan.allocation.empty() || value<stats.score-1e-10*model.scale()) &&
-            fits(g,ds,current)) {
+        if (!fits(g,ds,current)) continue;
+        if (plan.allocation.empty() || value<stats.score-1e-10*model.scale()) {
+            // 新方案夺得最低分时，旧的第一名仍有机会在复选中胜出。
+            if (!plan.allocation.empty())
+                keepAlternative(stats.shortlist, plan.allocation, stats.score);
             stats.score=value;
             plan.allocation=current;
             stats.trace.push_back({t,value});
+        } else if (current != plan.allocation) {
+            keepAlternative(stats.shortlist, current, value);
         }
     }
     if (plan.allocation.empty()) plan.error="退火未找到满足容量限制的分配";
@@ -218,7 +223,15 @@ Plan QuboScheduler::schedule(const Graph& g,const Devices& ds) const {
         stats.penalty=model.penalty;
         auto start=chrono::steady_clock::now();
         anneal(g,ds,model,plan);
+        if (plan.error.empty() && ds.size()>1) {
+            // 固定把原版放在第 0 项，让复选至少可以选回原方案。
+            Candidate original{plan.allocation, stats.score, 0};
+            stats.shortlist.insert(stats.shortlist.begin(), original);
+            Simulator simulator(g,ds);
+            stats.winner = chooseFastest(stats.shortlist, simulator);
+        }
         stats.elapsed=chrono::duration<double,milli>(chrono::steady_clock::now()-start).count();
+        // 枚举只用于事后检查，复选完成之前看不到枚举答案。
         enumerate(g,ds,model,stats);
     } catch (const length_error& e) {
         stats.candidates=0;

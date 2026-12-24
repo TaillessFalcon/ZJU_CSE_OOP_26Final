@@ -2,13 +2,13 @@
 
 ## Windows 快速演示
 
-完整解压到可写目录，双击 Scheduler.exe。程序会读取 examples/demo.txt，输出四组实验，生成并打开 output/report.html。需要支持 JavaScript 的现代浏览器，整个演示可以断网进行。也可直接打开随包报告查看演示结果。
+在支持 JavaScript 的浏览器中打开 `output/report.html` 即可离线查看默认实验。仓库随附的 `Scheduler.exe` 为旧版。要运行新版示例或测试，请先按[从源码编译](#从源码编译)执行 `./build.ps1`，再双击新生成的 `Scheduler.exe`。程序会读取 `examples/demo.txt`，输出四组实验，生成并打开报告。
 
 先看首页的三条时延，再点“查看等待原因”。对齐两条时间线，找出 left 由谁执行、A 等到什么时候。打开“四组对照”中的“详情”可逐算子复核。最后看“QUBO 验证”，区分最小模型分数和最短完成时间。
 
 ## PowerShell 7 命令
 
-在解压后的 GraphLab 目录执行以下命令。命令行指定文件时不自动打开浏览器。每次成功运行会更新同一份报告，失败时终端会显示错误，已有报告仍属于上一次运行。
+编译后在项目根目录执行以下命令。命令行指定文件时不自动打开浏览器。每次成功运行会更新同一份报告，失败时终端会显示错误，已有报告仍属于上一次运行。
 
     .\Scheduler.exe --no-open
     .\Scheduler.exe .\examples\complex.txt
@@ -25,6 +25,12 @@
 
 m 台设备、n 个算子共有 m 的 n 次方种分配。超过 65536 种时跳过枚举，仍可运行退火。稠密 Q 矩阵最多支持 2048 位，含剩余容量辅助位。超过限制时 QUBO 一栏提示原因，贪心策略照常运行。退火结果不保证达到全局最优。
 
+## QUBO 候选复选
+
+多设备调度时，程序保留原 QUBO 方案，另从同一次退火访问过的可行分配中按模型分数保留至多三份不同的备选。[复选函数](src/Rerank.cpp)依次回放这些分配，选出仿真时延最短的一份。时延相同时保留靠前的方案，原方案排在首位。枚举只在复选结束后验证结果。
+
+在报告的「QUBO 验证」中可对照候选分数和时间线。默认优化图上，原方案把两次乘法都放在 A，整图耗时 10.5 ms。复选方案把较短的乘法交给 B 并行计算，整图耗时 7.5 ms。复选增加了搜索和回放开销，候选之外仍可能有更快的分配。
+
 ## 从源码编译
 
 使用带 Windows 头文件及标准库的 64 位 MinGW-w64 g++，本包按 C++11 编写。使用前先关闭正在运行的 Scheduler.exe。编译时需要 PowerShell 7 和编译器，演示时均无需安装。
@@ -39,7 +45,7 @@ m 台设备、n 个算子共有 m 的 n 次方种分配。超过 65536 种时跳
 
 可选测试需要将 g++ 加到 PATH。在项目目录运行下面两条命令，检查正确分配的能量以及漏分配、重复分配、容量超限和仿真器拒绝非法排程的情况。
 
-    g++ -std=c++11 -static tests/penalty.cpp src/Qubo.cpp src/Simulator.cpp src/Graph.cpp -o penalty.exe
+    g++ -std=c++11 -static tests/penalty.cpp src/Qubo.cpp src/Rerank.cpp src/Simulator.cpp src/Graph.cpp -o penalty.exe
     .\penalty.exe
 
 ## 自定义图

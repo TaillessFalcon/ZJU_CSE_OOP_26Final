@@ -141,12 +141,22 @@ function qubo(){
  const i=R.indexOf(r),valid=!r.error&&r.feasible;
  let h='<article><h2>'+graph(r)+'　'+config(r)+'</h2><p>可行分配 '+(r.count?r.feasible+' / '+r.count:'未枚举')+'　　二进制变量 '+r.bits+'　　惩罚系数 '+fmt(r.penalty)+'　　求解用时 '+ms(r.elapsed)+'</p>';
  if(r.error)h+='<p>'+r.error+'</p>';
- h+=table(['指标','求解结果','枚举最优','差距'],[['模型分数',r.error?'—':fmt(r.score),r.feasible?fmt(r.optimal):'—',valid?fmt(r.score-r.optimal):'—'],['仿真时延',r.error?'—':ms(r.ms),r.feasible?ms(r.fastest):'—',valid?ms(r.ms-r.fastest):'—']]);
+ h+=table(['指标','原版 QUBO','枚举最优','差距'],[['模型分数',r.error?'—':fmt(r.score),r.feasible?fmt(r.optimal):'—',valid?fmt(r.score-r.optimal):'—'],['仿真时延',r.error?'—':ms(r.ms),r.feasible?ms(r.fastest):'—',valid?ms(r.ms-r.fastest):'—']]);
+ if(r.shortlist.length){
+   const selected=lookup(r.stage,'QUBO 复选',r.devices);
+   const ops=S.find(stage=>stage.id===r.stage).nodes.map(op=>op.name);
+   h+='<section><h2>用仿真时延复选</h2><p>原版 '+ms(r.ms)+'，复选 '+ms(selected.ms)+'。设备顺序对应 '+ops.join(' → ')+'。</p>'+
+      table(['下标 i','设备顺序','模型分数','仿真时延','选择'],r.shortlist.map((c,k)=>[
+        k,c.allocation.map(d=>r.devices[d].name).join(' · '),fmt(c.score),ms(c.latency),
+        (k===0?'原版 ':'')+(k===r.winner?'<b>复选采用</b>':'')
+      ]))+'<small>候选来自同一次退火，时延相同保留靠前的方案。枚举仅用于验证。求解用时含复选，不含枚举。</small></section>';
+   h+='<button class="primary" onclick="show(1,'+R.indexOf(selected)+')">查看复选排程</button> ';
+ }
  if(r.trace.length&&r.load.length>1){
    h+='<section><b>退火过程中的最佳可行分数</b><p>种子 '+r.seed+'，温度从 '+fmt(r.startTemperature)+' 降到 '+fmt(r.endTemperature)+'，共 '+r.steps+' 步。仅列出更新最佳分数的时刻。</p>'+
    table(['迭代步','最低分数'],r.trace.map(([k,v])=>[k,fmt(v)]))+'</section>';
  }
- return h+'<button onclick="show(1,'+i+')">查看排程</button></article>';
+ return h+'<button onclick="show(1,'+i+')">查看原版排程</button></article>';
  }).join('');
 }
 function show(page,index=-1){

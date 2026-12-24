@@ -73,6 +73,7 @@ Devices parseDevices(const string& spec) {
 
 vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
     vector<Run> runs;
+    vector<Run> reranked;
     MinLoadScheduler load;
     EFTScheduler eft;
     QuboScheduler qubo;
@@ -86,10 +87,21 @@ vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
                 Plan plan=policy->schedule(g,ds);
                 Result result(int(ds.size()));
                 if (plan.error.empty()) result=Simulator(g,ds).replay(plan.allocation);
+                // 同一次退火得到两份排程，原版与复选版可独立查看。
+                const SolverStats& stats = plan.stats;
+                if (!stats.shortlist.empty()) {
+                    const Candidate& winner = stats.shortlist.at(stats.winner);
+                    Plan selected;
+                    selected.allocation = winner.allocation;
+                    selected.stats.score = winner.score;
+                    Result replay = Simulator(g,ds).replay(selected.allocation);
+                    reranked.push_back(Run{stage,ds,"QUBO 复选",move(selected),move(replay)});
+                }
                 runs.push_back(Run{stage,ds,policy->name(),move(plan),move(result)});
             }
         }
     }
+    for (Run& extra : reranked) runs.push_back(move(extra));
     return runs;
 }
 }
