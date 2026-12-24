@@ -24,13 +24,21 @@ function Read-Experiment {
 if ($LASTEXITCODE -ne 0) { throw 'Default demo failed' }
 $result = Read-Experiment
 Assert-Result (($result.stages.nodes.Count -eq 22) -and (($result.stages | ForEach-Object { $_.nodes.Count }) -join ',') -eq '7,6,5,4') 'stages'
-$original = @($result.runs | Where-Object { $_.policy -ne 'QUBO 复选' })
+$original = @($result.runs | Where-Object { $_.policy -in @('最低负载','EFT','QUBO') })
 Assert-Result (($original.ms -join ',') -eq '11,11,11,10,9,8.5,8.5,8.5,8.5,11.5,7.5,10.5') '12 original schedules'
 $extra = @($result.runs | Where-Object { $_.policy -eq 'QUBO 复选' })
 Assert-Result (($extra.ms -join ',') -eq '8.5,7.5') 'two replay selections'
 $demoQ = $result.runs[11]
 Assert-Result (($demoQ.shortlist.latency -join ',') -eq '10.5,7.5,10,8.5' -and $demoQ.winner -eq 1) 'four distinct candidates and winner'
 Assert-Result ($result.runs[5].winner -eq 0) 'keep original on no improvement'
+function Get-LatencyRun($record) {
+    return $record.runs | Where-Object { $_.policy -eq '时延退火' -and $_.stage -eq $record.stages[-1].id }
+}
+$direct = Get-LatencyRun $result
+Assert-Result ($direct.ms -eq 7.5 -and $direct.score -eq $direct.ms -and $direct.ms -eq $demoQ.fastest) 'latency is the score'
+Assert-Result ($direct.steps -eq 6000 -and $direct.seed -eq $demoQ.seed -and $direct.startTemperature -eq $demoQ.startTemperature -and $direct.endTemperature -eq $demoQ.endTemperature) 'same search settings'
+Assert-Result ($direct.trace[0][1] -eq 8.5 -and $direct.trace[-1][1] -eq $direct.ms -and $direct.overCapacity -gt 0) 'initial and best latency, over-capacity handled'
+Assert-Result (($result.runs | Where-Object { $_.policy -eq '时延退火' }).Count -eq 2) 'two direct searches'
 Assert-Result ($result.stages[3].values[0] -eq 30) 'out=30'
 Assert-Result ($result.runs[5].feasible -eq 64 -and $result.runs[11].feasible -eq 15) 'capacity enumeration'
 Assert-Result ($result.runs[3].used[1] -eq 3 -and $result.runs[9].traffic -eq 1) 'memory and transfers'
@@ -51,6 +59,9 @@ foreach ($r in $result.runs) {
     if ($r.policy -eq 'QUBO' -and [math]::Abs($r.optimal-$r.score) -gt 0.000001) { throw 'score' }
 }
 Write-Output 'PASS timeline and energy'
+$miss=Invoke-GraphCheck ([IO.File]::ReadAllText("$scratch/examples/rerank-miss.txt"))
+$missTop=$miss.runs | Where-Object { $_.policy -eq 'QUBO 复选' -and $_.stage -eq $miss.stages[-1].id }
+Assert-Result ($missTop.ms -eq 7.5 -and (Get-LatencyRun $miss).ms -eq 6.5 -and $miss.runs[11].fastest -eq 6.5) 'replay misses the fastest allocation when it is outside the shortlist'
 $demo = [IO.File]::ReadAllText("$scratch/examples/demo.txt")
 Assert-Result ((Invoke-GraphCheck ($demo.Replace('INPUT V 2','INPUT V -6'))).stages[3].values[0] -eq 0) 'ReLU'
 Assert-Result ((Invoke-GraphCheck ($demo.Replace('INPUT X 2','INPUT X 3'))).stages[3].values[0] -eq 36) 'runtime input'
@@ -62,11 +73,17 @@ Assert-Result ($same.runs[6].ms -eq $same.runs[9].ms) 'equal'
 $fixed = Invoke-GraphCheck ($one.Replace('INPUT','CONST'))
 Assert-Result ($fixed.runs[11].ms -eq 0 -and $fixed.stages[3].values[0] -eq 9) 'constant only'
 Assert-Result ($fixed.runs[11].shortlist.Count -eq 0) 'no selection on empty graph'
+Assert-Result ((Get-LatencyRun $fixed).ms -eq 0 -and (Get-LatencyRun $fixed).steps -eq 0) 'no search on empty graph'
 $fast = Invoke-GraphCheck "INPUT X 3`nOP a MUL X X 10 1000 4 1`nOP b ADD X X 2 1000 4 1`nOUTPUT a`nOUTPUT b"
 Assert-Result ($fast.runs[9].ms -lt $fast.runs[6].ms) 'speedup'
 $over = Invoke-GraphCheck ($one.Replace('4 1','4 9'))
 Assert-Result ($over.runs[11].error -and !$over.runs[11].feasible) 'infeasible'
 Assert-Result ($over.runs[11].shortlist.Count -eq 0) 'no selection when infeasible'
+Assert-Result ((Get-LatencyRun $over).error -and !(Get-LatencyRun $over).tasks.Count) 'no illegal replay'
+$recover = Invoke-GraphCheck ($one.Replace('4 1','4 2')) 'A:2:1,B:1:2'
+Assert-Result ((Get-LatencyRun $recover).tasks[0][0] -eq 1 -and (Get-LatencyRun $recover).trace[0][0] -gt 0) 'infeasible start can recover'
+$impossible = Invoke-GraphCheck ($one.Replace('4 1','4 4')) 'A:2:1,B:1:2'
+Assert-Result ((Get-LatencyRun $impossible).error -and (Get-LatencyRun $impossible).steps -eq 0) 'insufficient total memory'
 $onlyA = Invoke-GraphCheck ($one.Replace('4 1','4 4'))
 Assert-Result ($onlyA.runs[11].shortlist.Count -eq 1 -and $onlyA.runs[11].winner -eq 0) 'only one feasible allocation'
 $extra = Invoke-GraphCheck ($demo+"`nOUTPUT total")
@@ -101,6 +118,7 @@ $three = 'Core:1:2,Aux:1:3,Fast:4:5'
 $trial = Invoke-GraphCheck $one $three
 $third = Get-QuboRun $trial 3
 Assert-Result ($third.count -eq 3 -and $third.feasible -eq 3 -and $third.tasks[0][0] -eq 2 -and $third.devices[2].speed -eq 4 -and $third.devices[2].capacity -eq 5) 'third device is fastest'
+Assert-Result ((Get-LatencyRun $trial).tasks[0][0] -eq 2) 'latency search on three devices'
 $scaled = Get-QuboRun (Invoke-GraphCheck ($one.Replace('2 1000','2000 1000')) $three) 3
 Assert-Result ($scaled.startTemperature -eq 1000*$third.startTemperature -and $scaled.endTemperature -eq 1000*$third.endTemperature -and $scaled.tasks[0][0] -eq 2) 'adaptive temperatures'
 $large = Get-QuboRun (Invoke-GraphCheck ($one.Replace('2 1000 4 1','2.7 1000 4 500000')) 'X:3:1000000,Y:1:999999') 2
@@ -117,4 +135,14 @@ foreach ($badSpec in @('A:2:8,A:1:3','A:0:1','A:1:0','A:1:2,','X<:1:2')) {
     if ($LASTEXITCODE -ne 1) { throw "invalid device accepted $badSpec" }
 }
 Write-Output 'PASS invalid device declarations'
+$chain = @("INPUT x0 1")
+for ($i=1; $i -le 17; $i++) {
+    $chain += "OP x$i RELU x$($i-1) 2 250000 4 1"
+}
+$chain += "OUTPUT x17"
+$longGraph = Invoke-GraphCheck ($chain -join "`n") 'A:2:17,B:1:17'
+Assert-Result ((Get-QuboRun $longGraph 2).count -eq 0 -and (Get-LatencyRun $longGraph).ms -eq 17) 'direct search without enumeration'
+$devices = (1..100 | ForEach-Object { "D${_}:1:17" }) -join ','
+$noMatrix = Invoke-GraphCheck ($chain -join "`n") $devices
+Assert-Result ((Get-QuboRun $noMatrix 100).error -and (Get-LatencyRun $noMatrix).ms -eq 34) 'direct search without Q matrix'
 Write-Output $scratch

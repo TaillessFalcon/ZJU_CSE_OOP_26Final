@@ -1,5 +1,4 @@
 #include "Qubo.h"
-#include <random>
 #include <chrono>
 #include <limits>
 using namespace std;
@@ -106,17 +105,8 @@ double Qubo::objective(const Result& r) const {
     return value;
 }
 
-static bool fits(const Graph& g,const Devices& ds,const Assignment& a) {
-    vector<int> used(ds.size());
-    for (size_t i=0;i<a.size();++i)
-        if ((used[a[i]]+=g.nodes()[i].memory)>ds[a[i]].capacity) return false;
-    return true;
-}
-
 namespace {
 const int enumerationLimit=65536;
-const int annealingSteps=6000;
-const unsigned demoSeed=2026;
 
 // 先检查 m^n 会不会超过枚举预算，避免移位溢出和意外的指数级运行。
 int candidateCount(int n,int m) {
@@ -130,56 +120,6 @@ int candidateCount(int n,int m) {
 }
 }
 
-// 每次保持每个算子恰选一台设备，允许暂时超容量，最终只保留可行分配。
-void QuboScheduler::anneal(const Graph& g,const Devices& ds,const Qubo& model,Plan& plan) {
-    SolverStats& stats=plan.stats;
-    int n=int(g.nodes().size()),m=int(ds.size());
-    stats.seed=demoSeed;
-    stats.steps=m>1?annealingSteps:0;
-    mt19937 rng(stats.seed);
-    uniform_real_distribution<double> unit(0,1);
-    uniform_int_distribution<int> node(0,n-1);
-    uniform_int_distribution<int> alternate(0,max(0,m-2));
-    Assignment current(n,0);
-    double value=model.energy(model.encode(current));
-    // 所有算子在第一台设备上串行时的理论时延是负载项的自然尺度。
-    stats.startTemperature=model.scale();
-    stats.endTemperature=stats.startTemperature*0.001;
-    for (int t=0;t<=stats.steps;++t) {
-        if (t) {
-            Assignment next=current;
-            int i=node(rng);
-            if (rng()%4==0) {
-                int j=node(rng);
-                swap(next[i],next[j]);
-            } else {
-                // 跳过原设备，在其余 m-1 台设备中等概率选择。
-                int other=alternate(rng);
-                next[i]=other+(other>=current[i]);
-            }
-            double candidate=model.energy(model.encode(next));
-            double temperature=stats.startTemperature*
-                pow(stats.endTemperature/stats.startTemperature,double(t)/stats.steps);
-            if (candidate<=value || unit(rng)<exp((value-candidate)/temperature)) {
-                current.swap(next);
-                value=candidate;
-            }
-        }
-        if (!fits(g,ds,current)) continue;
-        if (plan.allocation.empty() || value<stats.score-1e-10*model.scale()) {
-            // 新方案夺得最低分时，旧的第一名仍有机会在复选中胜出。
-            if (!plan.allocation.empty())
-                keepAlternative(stats.shortlist, plan.allocation, stats.score);
-            stats.score=value;
-            plan.allocation=current;
-            stats.trace.push_back({t,value});
-        } else if (current != plan.allocation) {
-            keepAlternative(stats.shortlist, current, value);
-        }
-    }
-    if (plan.allocation.empty()) plan.error="退火未找到满足容量限制的分配";
-}
-
 void QuboScheduler::enumerate(const Graph& g,const Devices& ds,const Qubo& model,SolverStats& stats) {
     int n=int(g.nodes().size()),m=int(ds.size());
     Simulator sim(g,ds);
@@ -190,7 +130,7 @@ void QuboScheduler::enumerate(const Graph& g,const Devices& ds,const Qubo& model
             a[i]=digits%m;
             digits/=m;
         }
-        if (!fits(g,ds,a)) continue;
+        if (capacityExcess(g,ds,a)>0) continue;
         Result r=sim.replay(a);
         double direct=model.objective(r);
         if (fabs(direct-model.energy(model.encode(a)))>1e-7*max(model.scale(),direct))
@@ -218,11 +158,13 @@ Plan QuboScheduler::schedule(const Graph& g,const Devices& ds) const {
         return plan;
     }
     try {
+        auto start=chrono::steady_clock::now();
         Qubo model(g,ds);
         stats.bits=model.size();
         stats.penalty=model.penalty;
-        auto start=chrono::steady_clock::now();
-        anneal(g,ds,model,plan);
+        auto searchStart=chrono::steady_clock::now();
+        anneal(g,ds,model,plan,true);
+        stats.searchMs=chrono::duration<double,milli>(chrono::steady_clock::now()-searchStart).count();
         if (plan.error.empty() && ds.size()>1) {
             // 固定把原版放在第 0 项，让复选至少可以选回原方案。
             Candidate original{plan.allocation, stats.score, 0};

@@ -36,6 +36,14 @@ void ConsolePresenter::print(ostream& out,const vector<Stage>& stages,const vect
                     << "\t" << t.start << "\t" << t.end << '\n';
             }
         }
+        if (stats.steps) {
+            out << "提案 " << stats.steps << " 次  种子 " << stats.seed
+                << "  评分 " << stats.steps+1 << " 次（含初始）  超容量 " << stats.overCapacity
+                << " 次  搜索用时 " << stats.searchMs << " ms\n";
+            if (run.policy=="时延退火")
+                out << "搜索中仿真回放 " << stats.steps+1-stats.overCapacity
+                    << " 次  求解用时 " << stats.elapsed << " ms\n";
+        }
         if (stats.bits || stats.candidates) {
             if (stats.candidates) out << "可行 " << stats.feasible << "/" << stats.candidates;
             else out << "未枚举";

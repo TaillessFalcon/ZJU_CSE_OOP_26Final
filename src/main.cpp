@@ -3,6 +3,7 @@
 #include <shellapi.h>
 #include "Report.h"
 #include "Qubo.h"
+#include "LatencyScheduler.h"
 #include <iostream>
 #include <cstdio>
 #include <memory>
@@ -73,10 +74,11 @@ Devices parseDevices(const string& spec) {
 
 vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
     vector<Run> runs;
-    vector<Run> reranked;
+    vector<Run> comparisons;
     MinLoadScheduler load;
     EFTScheduler eft;
     QuboScheduler qubo;
+    LatencyScheduler latency;
     const Scheduler* policies[]={&load,&eft,&qubo};
     vector<Devices> configs(1,Devices{devices.front()});
     if (devices.size()>1) configs.push_back(devices);
@@ -95,13 +97,19 @@ vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
                     selected.allocation = winner.allocation;
                     selected.stats.score = winner.score;
                     Result replay = Simulator(g,ds).replay(selected.allocation);
-                    reranked.push_back(Run{stage,ds,"QUBO 复选",move(selected),move(replay)});
+                    comparisons.push_back(Run{stage,ds,"QUBO 复选",move(selected),move(replay)});
                 }
                 runs.push_back(Run{stage,ds,policy->name(),move(plan),move(result)});
             }
+            if (ds.size()>1) {
+                Plan direct=latency.schedule(g,ds);
+                Result replay(int(ds.size()));
+                if (direct.error.empty()) replay=Simulator(g,ds).replay(direct.allocation);
+                comparisons.push_back(Run{stage,ds,latency.name(),move(direct),move(replay)});
+            }
         }
     }
-    for (Run& extra : reranked) runs.push_back(move(extra));
+    for (Run& extra : comparisons) runs.push_back(move(extra));
     return runs;
 }
 }
