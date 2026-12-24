@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <memory>
 #include <sstream>
+#include <iomanip>
 using namespace std;
 
 namespace {
@@ -79,6 +80,31 @@ Run runPolicy(const Scheduler& policy,const Graph& graph,const Devices& devices,
     return Run{stage, devices, policy.name(), move(plan), move(result)};
 }
 
+CostStudy selectGraph(const Graph& graph,const Devices& devices) {
+    CostStudy study;
+    study.variants=GraphOptimizer().variants(graph);
+    MinLoadScheduler load;
+    EFTScheduler eft;
+    HEFTScheduler heft;
+    QuboScheduler qubo;
+    const Scheduler* policies[]={&load,&eft,&heft};
+    for (size_t mask=0;mask<study.variants.size();++mask) {
+        const Graph& g=study.variants[mask].graph;
+        for (const Scheduler* policy:policies) {
+            Run trial=runPolicy(*policy,g,devices,mask);
+            if (trial.plan.error.empty() && (study.winner<0 ||
+                trial.result.latency<study.trials[study.winner].result.latency))
+                study.winner=int(study.trials.size());
+            study.trials.push_back(move(trial));
+        }
+        // 前缀 000、001、011、111 用来观察每一步的影响，QUBO 只作小图参照。
+        if ((mask&(mask+1))==0 && !customized(devices) &&
+            g.nodes().size()<=16 && devices.size()<=8)
+            study.trials.push_back(runPolicy(qubo,g,devices,mask));
+    }
+    return study;
+}
+
 vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
     vector<Run> runs;
     vector<Run> comparisons;
@@ -126,6 +152,7 @@ int wmain(int argc,wchar_t** argv) {
         const wstring root=executableFolder();
         wstring input;
         bool configured=false;
+        string hardware;
         Devices ds={{"A",2,8},{"B",1,3}};
         for (int i=1;i<argc;++i) {
             wstring arg=argv[i];
@@ -134,21 +161,60 @@ int wmain(int argc,wchar_t** argv) {
                 if (configured || i+1>=argc) throw invalid_argument("只能提供一组设备或一个硬件配置文件");
                 configured=true;
                 wstring spec=argv[++i];
-                ds=arg==L"--devices" ? parseDevices(utf8(spec)) : parseHardware(readFile(spec));
+                if (arg==L"--devices") ds=parseDevices(utf8(spec));
+                else {
+                    hardware=readFile(spec);
+                    ds=parseHardware(hardware);
+                }
             }
             else if (input.empty() && arg.find(L"--")!=0) input=arg;
             else throw invalid_argument("用法 Scheduler.exe [--no-open] [--devices A:2:8,B:1:3 | --hardware file.cfg] [graph.txt]");
         }
         if (input.empty()) input=root+L"examples\\demo.txt";
         vector<string> removed;
-        Graph graph=Graph::parse(readFile(input),removed);
+        const string source=readFile(input);
+        Graph graph=Graph::parse(source,removed);
         const auto stages=GraphOptimizer().run(graph,removed);
         const auto runs=experiment(stages,ds);
         ConsolePresenter().print(cout,stages,runs);
+        const CostStudy study=selectGraph(graph,ds);
+        if (study.winner>=0) {
+            const Run& best=study.trials[study.winner];
+            cout << "\n联合选择  " << study.variants[best.stage].title << "  " << best.policy
+                 << "  " << best.result.latency << " ms\n";
+            for (size_t i=0;i<best.result.tasks.size();++i) {
+                const Task& t=best.result.tasks[i];
+                cout << study.variants[best.stage].graph.nodes()[i].out.name << "\t"
+                     << ds[t.device].name << "\t" << t.start << "\t" << t.end << '\n';
+            }
+        } else cout << "\n联合选择未找到可行排程\n";
         wstring folder=root+L"output",output=folder+L"\\report.html";
         if (!CreateDirectoryW(folder.c_str(),nullptr) && GetLastError()!=ERROR_ALREADY_EXISTS)
             throw runtime_error("不能创建 output 目录");
-        writeFile(output,HtmlReporter().render(stages,runs));
+        if (hardware.empty()) {
+            ostringstream cfg;
+            cfg << setprecision(17);
+            for (const Device& d:ds)
+                cfg << "DEVICE " << d.name << " " << d.speed << " " << d.capacity << " 0\n";
+            hardware=cfg.str();
+        }
+        HtmlReporter reporter;
+        const string json=reporter.data(stages,runs,study);
+        const string html=reporter.render(json);
+        SYSTEMTIME now;
+        GetSystemTime(&now);
+        wchar_t id[96];
+        swprintf(id,96,L"\\run-%04d%02d%02dT%02d%02d%02d-%03dZ-%lu",
+                 now.wYear,now.wMonth,now.wDay,now.wHour,now.wMinute,now.wSecond,
+                 now.wMilliseconds,GetCurrentProcessId());
+        const wstring archive=folder+id;
+        if (!CreateDirectoryW(archive.c_str(),nullptr)) throw runtime_error("无法创建独立实验目录");
+        writeFile(archive+L"\\graph.txt",source);
+        writeFile(archive+L"\\hardware.cfg",hardware);
+        writeFile(archive+L"\\result.json",json);
+        writeFile(archive+L"\\report.html",html);
+        writeFile(output,html);
+        cout << "\n实验存档 " << utf8(archive) << '\n';
         cout << "\n报告已生成 " << utf8(output) << endl;
         if (demo && (INT_PTR)ShellExecuteW(nullptr,L"open",output.c_str(),nullptr,nullptr,SW_SHOWNORMAL)<=32)
             throw runtime_error("浏览器启动失败，请手动打开上面的报告");

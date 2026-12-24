@@ -93,21 +93,37 @@ void GraphOptimizer::addPass(unique_ptr<OptimizationPass> pass) {
     passes.push_back(move(pass));
 }
 
+static void checkOutputs(const Graph& original,const Graph& graph,const string& label) {
+    if (graph.outputs()!=original.outputs()) throw runtime_error(label+" 更改了输出声明");
+    const auto expected=original.evaluate(),actual=graph.evaluate();
+    for (size_t j=0;j<expected.size();++j) if (actual[j]!=expected[j])
+        throw runtime_error(label+" 后 "+original.outputs()[j]+" 不一致，停止比较");
+}
+
+vector<Stage> GraphOptimizer::variants(const Graph& original) const {
+    if (passes.size()>8) throw length_error("候选图组合超过预算");
+    vector<Stage> options(1,Stage{original,"原图",{}});
+    for (const auto& pass:passes) {
+        const size_t before=options.size();
+        for (size_t mask=0;mask<before;++mask) {
+            const Stage& previous=options[mask];
+            vector<string> changes=previous.changes;
+            Graph next=pass->apply(previous.graph,changes);
+            checkOutputs(original,next,pass->name());
+            string title=(mask ? previous.title+" + " : "")+pass->name();
+            options.push_back(Stage{move(next),title,move(changes)});
+        }
+    }
+    return options;
+}
+
 vector<Stage> GraphOptimizer::run(const Graph& original,const vector<string>& removed) const {
     vector<Stage> stages;
     stages.push_back(Stage{original,"原图",removed});
-    const vector<double> expected=original.evaluate();
     for (const auto& pass:passes) {
         vector<string> changes;
         Graph graph=pass->apply(stages.back().graph,changes);
-        vector<double> actual=graph.evaluate();
-        if (graph.outputs()!=original.outputs()) throw runtime_error(pass->name()+" 更改了输出声明");
-        for (size_t j=0;j<expected.size();++j) if (actual[j]!=expected[j]) {
-            ostringstream s;
-            s << pass->name() << " 后 " << original.outputs()[j] << " 不一致，原值 "
-              << expected[j] << "，当前值 " << actual[j] << "，停止比较";
-            throw runtime_error(s.str());
-        }
+        checkOutputs(original,graph,pass->name());
         stages.push_back(Stage{move(graph),pass->name(),move(changes)});
     }
     return stages;

@@ -40,6 +40,12 @@ Assert-Result ($direct.steps -eq 6000 -and $direct.seed -eq $demoQ.seed -and $di
 Assert-Result ($direct.trace[0][1] -eq 8.5 -and $direct.trace[-1][1] -eq $direct.ms -and $direct.overCapacity -gt 0) 'initial and best latency, over-capacity handled'
 Assert-Result (($result.runs | Where-Object { $_.policy -eq '时延退火' }).Count -eq 2) 'two direct searches'
 Assert-Result ($result.stages[3].values[0] -eq 30) 'out=30'
+Assert-Result ($result.variants.Count -eq 8 -and @($result.variants | Where-Object { $_.values[0] -ne 30 }).Count -eq 0) 'all cost variants preserve output'
+$loads = @($result.trials | Where-Object { $_.policy -eq '最低负载' -and $_.stage -in @(0,1,3,7) })
+Assert-Result (($loads.ms -join ',') -eq '10,8.5,12,11.5' -and $result.trials[$result.winner].ms -eq 7.5) 'cost-aware selection and CSE regression'
+$archive = Get-ChildItem -LiteralPath "$scratch/output" -Directory -Filter 'run-*' | Select-Object -First 1
+$json = [IO.File]::ReadAllText((Join-Path $archive.FullName 'result.json'))
+Assert-Result (([IO.File]::ReadAllText("$scratch/output/report.html")).Contains($json)) 'archive matches rendered data'
 Assert-Result ($result.runs[5].feasible -eq 64 -and $result.runs[11].feasible -eq 15) 'capacity enumeration'
 Assert-Result ($result.runs[3].used[1] -eq 3 -and $result.runs[9].traffic -eq 1) 'memory and transfers'
 foreach ($r in $result.runs) {

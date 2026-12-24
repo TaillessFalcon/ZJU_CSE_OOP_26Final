@@ -98,10 +98,10 @@ static void summarize(ostream& s,const Run& run) {
     s << "]}";
 }
 
-string HtmlReporter::render(const vector<Stage>& stages,const vector<Run>& runs) const {
+string HtmlReporter::data(const vector<Stage>& stages,const vector<Run>& runs,const CostStudy& study) const {
     ostringstream s;
-    s << setprecision(numeric_limits<double>::max_digits10) << "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
-      << "<script type=\"application/json\" id=\"data\">{\"bandwidth\":" << Simulator::bandwidth() << ",\"stages\":[";
+    s << setprecision(numeric_limits<double>::max_digits10)
+      << "{\"schema\":3,\"bandwidth\":" << Simulator::bandwidth() << ",\"stages\":[";
     for (size_t i=0;i<stages.size();++i) {
         if (i) s << ",";
         describe(s,stages[i],i);
@@ -121,9 +121,24 @@ string HtmlReporter::render(const vector<Stage>& stages,const vector<Run>& runs)
             s << (j?",":"") << (i==j ? 0 : full[i].bandwidthTo(full[j]));
         s << "]";
     }
-    s << "]}</script>";
+    s << "],\"winner\":" << study.winner << ",\"variants\":[";
+    for (size_t i=0;i<study.variants.size();++i) {
+        if (i) s << ",";
+        describe(s,study.variants[i],i);
+    }
+    s << "],\"trials\":[";
+    for (size_t i=0;i<study.trials.size();++i) {
+        if (i) s << ",";
+        summarize(s,study.trials[i]);
+    }
+    s << "]}";
+    return s.str();
+}
+
+string HtmlReporter::render(const string& json) const {
     static const char page[]=
 #include "Dashboard.inc"
     ;
-    return s.str()+page;
+    return "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
+           "<script type=\"application/json\" id=\"data\">"+json+"</script>"+page;
 }
