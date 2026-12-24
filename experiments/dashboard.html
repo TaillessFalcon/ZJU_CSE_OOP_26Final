@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>计算图调度实验 · 结果浏览器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;font:15px/1.65 "Microsoft YaHei",sans-serif;color:#153146;font-variant-numeric:tabular-nums}
+header{background:#102f40;color:white;padding:28px 0 34px;border-bottom:4px solid #219688}
+.wrap,main{width:min(1200px,94%);margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(26px,3.2vw,42px);font-weight:650;letter-spacing:-1px}
+header p{color:#c7dbdf;margin-top:4px}small{color:#526b78}header small{letter-spacing:2px;color:#8ddacc}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:#006e65}header a{color:#dcfffb;text-decoration:none;background:#214657;padding:7px 13px;border-radius:6px;font-size:13px}
+section{background:white;border-radius:12px;border:1px solid #dce6e9;padding:22px 26px;margin:18px 0}
+select,button{border:1px solid #cedde1;border-radius:6px;background:white;padding:8px 12px;font:inherit;color:inherit;cursor:pointer}
+select{width:100%;margin-top:4px}.filters{display:grid;grid-template-columns:1.2fr 1.2fr repeat(5,1fr);gap:14px}
+label{color:#47616f;font-size:13px}button:hover,select:hover,button.on{color:white;background:#185467}
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}.controls button{font-size:13px;padding:6px 11px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.cards div{background:white;border:1px solid #dce6e9;padding:16px 22px;border-radius:10px}
+.cards b{display:block;font:600 34px/1.3 "Segoe UI",sans-serif}.cards span{color:#536d79;font-size:13px}.green{color:#087b6f}.orange{color:#b65021}
+h2{font-size:19px;font-weight:600}h2+p{color:#526b78;font-size:14px;margin-top:3px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair section{margin-bottom:0}.barrow{display:grid;grid-template-columns:80px 1fr 86px;align-items:center;gap:8px;margin:11px 0;font-size:13px}
+.rail{height:17px;background:#f1f5f7;border-radius:4px;display:flex;overflow:hidden}.rail i{display:block;height:100%}
+.barrow b{text-align:right}.legend{font-size:12px;color:#587080;margin:10px 0 20px}.legend i{display:inline-block;width:10px;height:10px;margin:0 5px 0 10px;border-radius:2px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px;margin-top:12px}td,th{padding:9px 12px;text-align:right;border-bottom:1px solid #dfe9ed}
+th{background:#eff4f6;color:#465f6e;font-weight:500}td:first-child,th:first-child{text-align:left}tr.selected{background:#e1f4ef}tr:hover{background:#f5f8f9}
+footer{padding:10px 0 36px;color:#536977;font-size:13px}#metric{width:auto;font-size:13px}summary{cursor:pointer;color:#116760}
+@media(max-width:950px){.filters{grid-template-columns:repeat(4,1fr)}.pair{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}}
+@media(max-width:580px){.filters{grid-template-columns:1fr 1fr}section{padding:16px}.cards div{padding:12px}.barrow{grid-template-columns:66px 1fr 72px}.cards b{font-size:26px}header .row{align-items:flex-start}}
+</style>
+<header><div class="wrap"><div class="row"><small>计算图调度实验　/　03</small><div class="row"><a href="summary.csv" download>统计表 CSV</a><a href="measurements.zip" download>原始数据与输入</a><a href="manifest.json">校验清单</a></div></div>
+<h1>先排关键路径，能快多少？</h1><p>同一张图、同一组设备，逐组比较八种策略。用 EFT 作基线，查看时延、利用率和求解代价。</p></div></header>
+<main><section><div class="filters" id="filters"></div><div class="controls">
+<button onclick="reset()">全部常规实验</button><button onclick="preset('loss')">只看 HEFT 更慢</button><button onclick="preset('exact')">小图精确验证</button>
+<button onclick="downloadRows()">导出筛选结果</button></div></section>
+<div id="results" aria-live="polite"></div>
+<footer><details><summary>读数说明与可复现性</summary>
+<p>每组有 8 个策略，每个策略重复 3 次。重复只用于取本机调度用时中位数，仿真结果必须一致。跨配置再取中位数。每个配置权重相同。时延相差不超过 10⁻⁸ ms 记为持平。测试为合成计算图，耗时均为模型输入。</p>
+<p>加速比以最快设备单独执行为分子。利用率为所有设备忙碌时间之和除以设备数与总时延的乘积。常规实验用最长路径与总工作量下界中较大者，只能给出相对下界的差距。五节点组穷举全部合法拓扑顺序与设备分配，才有精确差距。</p>
+<p>策略前缀 LTF 表示就绪队列中长任务优先，CP 表示关键路径优先。Load 选累计负载较低的设备，EFT 选最早完成的设备，gap 表示允许插入已有空档。HEFT 同时采用 CP、EFT 和空档插入。</p>
+<p>原始表中的 case 是配置编号。输入文件按 family-n-seed.txt 命名。三个种子为 2026、2027、2028。配置、调度实现及公式见项目中的实验说明。</p>
+</details></footer></main>
+<script>
+'use strict';
+const [policies,cases]=/*RESULTS*/null;
+const $=id=>document.getElementById(id);
+const names={chain:'长链',fork:'并行分支',diamond:'菱形汇合',residual:'残差连接',network:'分层网络',random:'随机 DAG'};
+const spec=[['cohort','实验组',['常规','五节点穷举']],['family','图类型',Object.keys(names)],['n','算子数',[10,20,50,100]],['devices','设备数',[1,2,4,8]],['ratio','算力倍差',[1,2,4]],['band','带宽 MB/ms',[0.5,2,8]],['seed','图种子',[2026,2027,2028]]];
+$('filters').innerHTML=spec.map(([id,k,v],j)=>'<label>'+k+'<select id="'+id+'" onchange="change(\''+id+'\')">'+(j?'<option value="">全部</option>':'')+v.map(x=>'<option value="'+x+'">'+(names[x]||x)+'</option>').join('')+'</select></label>').join('');
+let loss=false,shown=[],metric=0;
+const delta=c=>c[7][1][0]-c[7][7][0],num=x=>x===null?'—':Number(x.toFixed(3)).toString(),pct=x=>x===null?'—':num(x*100)+'%';
+function med(v){const a=v.filter(x=>x!==null).sort((a,b)=>a-b),n=a.length;return n?(a[(n-1)>>1]+a[n>>1])/2:null}
+const table=(heads,rows)=>'<div class="scroll"><table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr class="'+(r[0]==='HEFT'?'selected':'')+'">'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+function reset(draw=true){for(const [id] of spec)$(id).selectedIndex=0;loss=false;if(draw)change('cohort')}
+function preset(k){reset(false);loss=k==='loss';$('cohort').selectedIndex=k==='exact'?1:0;change('cohort')}
+function change(id){
+ const exact=$('cohort').selectedIndex>0;
+ for(const x of ['n','devices','ratio','band']){if(id==='cohort')$(x).selectedIndex=0;$(x).disabled=exact}
+ if(exact)loss=false;
+ document.querySelectorAll('.controls button')[1].classList.toggle('on',loss);
+ shown=cases.filter(c=>(c[2]===5)===exact&&(!loss||delta(c)<-1e-8)&&['family','n','seed','devices','ratio','band'].every((x,i)=>!$(x).value||$(x).value==c[i+1]));
+ render();
+}
+function render(){
+ const a=shown,n=a.length,exact=$('cohort').selectedIndex>0;
+ if(!n){$('results').innerHTML='<section>没有匹配的实验。单设备配置只保留一组带宽和算力设置，试试清除筛选。</section>';return}
+ const win=a.filter(c=>delta(c)>1e-8).length,bad=a.filter(c=>delta(c)<-1e-8).length;
+ const cards=[['独立配置数',n,''],['HEFT 更快',win,'green'],['时延持平',n-win-bad,''],['HEFT 更慢',bad,'orange']];
+ let h='<div class="cards">'+cards.map(([title,value,cl])=>'<div><span>'+title+'</span><b class="'+cl+'">'+value+'</b></div>').join('')+'</div>';
+ const stats=policies.map((p,i)=>Array.from({length:6},(_,j)=>med(a.map(c=>c[7][i][j]))));
+ const colors=['#0b8479','#c9d8df','#cf6739'];
+ h+='<div class="pair"><section><h2>不同结构下的胜负</h2><p>HEFT 对比 EFT，条长表示占比。右侧为组数。</p><div class="legend">'+['更快','持平','更慢'].map((x,i)=>'<i style="background:'+colors[i]+'"></i>'+x).join('')+'</div>';
+ for(const [key,label] of Object.entries(names)){
+   const rows=a.filter(c=>c[1]===key);if(!rows.length)continue;
+   const w=rows.filter(c=>delta(c)>1e-8).length,l=rows.filter(c=>delta(c)<-1e-8).length;
+   const split=[w,rows.length-w-l,l];
+   h+='<div class="barrow"><span>'+label+'</span><div class="rail" title="'+split.join(' / ')+'">'+split.map((x,i)=>'<i style="width:'+x/rows.length*100+'%;background:'+colors[i]+'"></i>').join('')+'</div><b>'+split.join(' / ')+'</b></div>';
+ }
+ const metrics=['排程时延 ms','加速比','利用率','距下界','距最优','求解 μs'];
+ if(metric===4&&!exact)metric=0;
+ h+='</section><section><div class="row"><h2>策略中位数</h2><select id="metric" aria-label="比较指标" onchange="metric=+this.value;render()">'+metrics.map((s,j)=>'<option value="'+j+'" '+(metric===j?'selected':'')+(j===4&&!exact?' disabled':'')+'>'+s+'</option>').join('')+'</select></div>';
+ const max=Math.max(1e-12,...stats.map(r=>r[metric]));
+ const fmt=(v,j)=>[2,3,4].includes(j)?pct(v):num(v);
+ stats.forEach((r,i)=>{h+='<div class="barrow"><span>'+policies[i]+'</span><div class="rail"><i style="width:'+100*r[metric]/max+'%;background:'+(i===7?'#0b8479':i===1?'#355d8a':'#a6bbca')+'"></i></div><b>'+fmt(r[metric],metric)+'</b></div>'});
+ h+='</section></div><section><h2>同条件对照</h2><p>各列独立取中位数。加速比和利用率越高越好，时延、差距和求解用时越低越好。</p>'+
+ table(['策略',...metrics,...(exact?['命中最优']:[])],stats.map((r,i)=>[policies[i],...r.map(fmt),...(exact?[a.filter(c=>Math.abs(c[7][i][4])<=1e-8).length+' / '+n]:[])]))+'</section>';
+ const rows=[...a].sort((x,y)=>Math.abs(delta(y))-Math.abs(delta(x))).slice(0,10);
+ h+='<section><h2>时延差异最大的配置</h2><p>按差值绝对值排列，最多展示 10 组。节省量为 EFT 减 HEFT，负值表示变慢。</p>'+
+ table(['编号','图类型','节点','种子','设备','倍差','带宽','EFT / ms','HEFT / ms','节省 / ms'],rows.map(c=>['#'+c[0],names[c[1]],...c.slice(2,7),num(c[7][1][0]),num(c[7][7][0]),'<b class="'+(delta(c)<-1e-8?'orange':'green')+'">'+num(delta(c))+'</b>']))+'</section>';
+ $('results').innerHTML=h;
+}
+function downloadRows(){
+ let rows=['case,family,n,seed,devices,speed_ratio,bandwidth,policy,latency_ms,speedup,utilization,gap_lower,gap_opt,median_solve_us'];
+ for(const c of shown)c[7].forEach((r,i)=>rows.push([...c.slice(0,7),policies[i],...r].join(',')));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='filtered.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+change('cohort');
+</script></html>

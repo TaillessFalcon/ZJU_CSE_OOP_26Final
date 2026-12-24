@@ -21,6 +21,7 @@ void Qubo::constraint(const vector<pair<int,int> >& terms,int target) {
 
 Qubo::Qubo(const Graph& g,const Devices& ds):graph(g),devices(ds),offset(0),baseline(0) {
     validateDevices(ds);
+    if (customized(ds)) throw invalid_argument("QUBO 只适用于基础设备模型");
     if (g.nodes().size()>size_t(maxBits)/ds.size() || ds.size()>size_t(maxBits))
         throw length_error("超出稠密 Q 矩阵的规模限制");
     int n=int(g.nodes().size()),m=int(ds.size()),bits=n*m;
@@ -145,6 +146,7 @@ Plan QuboScheduler::schedule(const Graph& g,const Devices& ds) const {
     validateDevices(ds);
     Plan plan;
     SolverStats& stats=plan.stats;
+    if (customized(ds)) { plan.error="扩展设备模式停用静态 QUBO"; return plan; }
     stats.candidates=candidateCount(int(g.nodes().size()),int(ds.size()));
     if (g.nodes().empty()) {
         stats.feasible=1;

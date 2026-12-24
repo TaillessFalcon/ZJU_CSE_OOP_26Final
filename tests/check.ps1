@@ -40,12 +40,19 @@ Assert-Result ($direct.steps -eq 6000 -and $direct.seed -eq $demoQ.seed -and $di
 Assert-Result ($direct.trace[0][1] -eq 8.5 -and $direct.trace[-1][1] -eq $direct.ms -and $direct.overCapacity -gt 0) 'initial and best latency, over-capacity handled'
 Assert-Result (($result.runs | Where-Object { $_.policy -eq '时延退火' }).Count -eq 2) 'two direct searches'
 Assert-Result ($result.stages[3].values[0] -eq 30) 'out=30'
+Assert-Result ($result.variants.Count -eq 8 -and @($result.variants | Where-Object { $_.values[0] -ne 30 }).Count -eq 0) 'all cost variants preserve output'
+$loads = @($result.trials | Where-Object { $_.policy -eq '最低负载' -and $_.stage -in @(0,1,3,7) })
+Assert-Result (($loads.ms -join ',') -eq '10,8.5,12,11.5' -and $result.trials[$result.winner].ms -eq 7.5) 'cost-aware selection and CSE regression'
+$archive = Get-ChildItem -LiteralPath "$scratch/output" -Directory -Filter 'run-*' | Select-Object -First 1
+$json = [IO.File]::ReadAllText((Join-Path $archive.FullName 'result.json'))
+Assert-Result (([IO.File]::ReadAllText("$scratch/output/report.html")).Contains($json)) 'archive matches rendered data'
 Assert-Result ($result.runs[5].feasible -eq 64 -and $result.runs[11].feasible -eq 15) 'capacity enumeration'
 Assert-Result ($result.runs[3].used[1] -eq 3 -and $result.runs[9].traffic -eq 1) 'memory and transfers'
 foreach ($r in $result.runs) {
     $last = [double[]]::new($r.devices.Count)
     $g = $result.stages[$r.stage]
-    for ($i=0;$i -lt $r.tasks.Count;$i++) {
+    $indices = if ($r.tasks.Count) { 0..($r.tasks.Count-1) | Sort-Object { $r.tasks[$_][1] } }
+    foreach ($i in $indices) {
         $d,$a,$b = $r.tasks[$i]
         if ($a -lt $last[$d]) { throw 'overlap' }
         foreach ($parent in $g.nodes[$i].parents) {
@@ -59,6 +66,23 @@ foreach ($r in $result.runs) {
     if ($r.policy -eq 'QUBO' -and [math]::Abs($r.optimal-$r.score) -gt 0.000001) { throw 'score' }
 }
 Write-Output 'PASS timeline and energy'
+$gapText = [IO.File]::ReadAllText("$scratch/examples/heft-gap.txt")
+$gap = Invoke-GraphCheck $gapText
+$h = $gap.runs | Where-Object { $_.policy -eq 'HEFT' -and $_.stage -eq 3 }
+Assert-Result ($h.ms -eq 8 -and $gap.runs[10].ms -eq 10 -and $gap.runs[11].fastest -gt $h.ms) 'HEFT can beat fixed-order enumeration'
+Assert-Result (($h.order -join ',') -eq '0,2,1,4,3' -and ($h.rank -join ',') -eq '13,5,9.5,1.5,1.875') 'upward ranks and priority order'
+Assert-Result (($h.tasks[4] -join ',') -eq '1,0,2.5' -and $h.tasks[1][1] -eq 2.5) 'insert into exact gap'
+$swap = Invoke-GraphCheck ($gapText -replace '(OP short [^\r\n]+)\r?\n(OP long [^\r\n]+)',"`$2`n`$1")
+$other = $swap.runs | Where-Object { $_.policy -eq 'HEFT' -and $_.stage -eq 3 }
+Assert-Result ($other.ms -eq $h.ms -and $swap.runs[10].ms -ne $gap.runs[10].ms) 'declaration order sensitivity'
+$cse = Invoke-GraphCheck ([IO.File]::ReadAllText("$scratch/examples/cse-cost.txt"))
+$best = $cse.trials[$cse.winner]
+$allOn = @($cse.trials | Where-Object { $_.stage -eq 7 } | ForEach-Object { $_.ms })
+Assert-Result ($best.stage -eq 0 -and $best.ms -eq 8 -and ($allOn | Measure-Object -Minimum).Minimum -eq 10) 'retain duplicated computation when sharing costs more'
+& "$scratch/Scheduler.exe" --hardware "$scratch/examples/heterogeneous.cfg" "$scratch/examples/demo.txt" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'hardware mode' }
+$hardware = Read-Experiment
+Assert-Result ($hardware.contention -and $hardware.links[0][1] -eq 1 -and $hardware.links[1][0] -eq 1.5 -and $hardware.runs[11].error -and $hardware.runs[-1].memory.Count -eq 3) 'hardware report and disabled static models'
 $miss=Invoke-GraphCheck ([IO.File]::ReadAllText("$scratch/examples/rerank-miss.txt"))
 $missTop=$miss.runs | Where-Object { $_.policy -eq 'QUBO 复选' -and $_.stage -eq $miss.stages[-1].id }
 Assert-Result ($missTop.ms -eq 7.5 -and (Get-LatencyRun $miss).ms -eq 6.5 -and $miss.runs[11].fastest -eq 6.5) 'replay misses the fastest allocation when it is outside the shortlist'

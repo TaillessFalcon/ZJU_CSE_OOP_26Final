@@ -39,4 +39,6 @@ public:
     GraphOptimizer();
     void addPass(std::unique_ptr<OptimizationPass> pass);
     std::vector<Stage> run(const Graph&,const std::vector<std::string>& removed) const;
+    // 下标的第 k 位表示是否执行第 k 个优化步骤，步骤间相对顺序不变。
+    std::vector<Stage> variants(const Graph&) const;
 };

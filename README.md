@@ -1,21 +1,39 @@
 # 面向算力调度的计算图构建与优化
 
+## 实验入口
+
+下载仓库后可直接打开以下离线报告。重新运行新版程序前请先编译。
+
+| 想观察的问题 | 报告与说明 |
+|---|---|
+| 改变任务顺序如何影响时间线 | [五算子空档插入](output/heft-gap.html#heft) |
+| 减少算子为什么可能更慢 | [公共子表达式反例](output/cse-cost.html#cost) |
+| 异构设备何时释放内存 | [内存与有向链路](output/hardware.html#memory) |
+| HEFT 在什么条件下更快或更慢 | [交互实验报告](experiments/reference/index.html) · [原始数据与输入](experiments/reference/measurements.zip) |
+| 如何读代码和复现实验 | [设计、模型边界与论文引用](docs/methods.md) · [指标与数据核验](experiments/README.md) |
+
 ## Windows 快速演示
 
 在支持 JavaScript 的浏览器中打开 `output/report.html` 即可离线查看默认实验。仓库随附的 `Scheduler.exe` 为旧版。要运行新版示例或测试，请先按[从源码编译](#从源码编译)执行 `./build.ps1`，再双击新生成的 `Scheduler.exe`。程序会读取 `examples/demo.txt`，输出四组实验，生成并打开报告。
 
-先看首页的三条时延，再点“查看等待原因”。对齐两条时间线，找出 left 由谁执行、A 等到什么时候。打开“四组对照”中的“详情”可逐算子复核。最后看“QUBO 验证”，区分最小模型分数和最短完成时间。
+先比较「HEFT 调度」中的两条时间线，再点「联合选择」中的时延查看每个候选的排程。「QUBO 验证」保留固定拓扑顺序的枚举参照。「内存与链路」可按策略切换曲线。
 
 ## PowerShell 7 命令
 
-编译后在项目根目录执行以下命令。命令行指定文件时不自动打开浏览器。每次成功运行会更新同一份报告，失败时终端会显示错误，已有报告仍属于上一次运行。
+编译后在项目根目录执行以下命令。命令行指定文件时不自动打开浏览器。成功运行会更新 output/report.html，并在 output/run-UTC时间戳-进程号 下独立保存 graph.txt、hardware.cfg、result.json 和 report.html。重放时把该目录中的设备文件传给 --hardware，再指定保存的图文件。
 
     .\Scheduler.exe --no-open
     .\Scheduler.exe .\examples\complex.txt
     .\Scheduler.exe .\examples\rerank-miss.txt
+    .\Scheduler.exe .\examples\heft-gap.txt
+    .\Scheduler.exe .\examples\cse-cost.txt
+    .\Scheduler.exe --hardware .\examples\heterogeneous.cfg .\examples\demo.txt
+    .\Scheduler.exe --hardware .\examples\live.cfg .\examples\demo.txt
     .\Scheduler.exe "D:\实验 输入\graph.txt"
 
 ## 更换设备
+
+基础模式使用 --devices。扩展模式使用 --hardware，支持算子类型耗时、启动成本、算子限制、定向带宽、链路竞争与动态释放。两种参数互斥。启用扩展特性后，依赖基础静态模型的 QUBO 和时延退火会标明停用。
 
     .\Scheduler.exe --devices 'Core:2:8,Aux:1:3,Fast:4:5' .\examples\demo.txt
     .\Scheduler.exe --devices 'Solo:3:10'
@@ -57,6 +75,15 @@ m 台设备、n 个算子共有 m 的 n 次方种分配。超过 65536 种时跳
 
     g++ -std=c++11 -static tests/penalty.cpp src/Annealing.cpp src/Qubo.cpp src/Rerank.cpp src/Simulator.cpp src/Graph.cpp -o penalty.exe
     .\penalty.exe
+
+## 资源模型与批量实验
+
+    g++ -std=c++11 -O2 -static tests/resources.cpp src/Graph.cpp src/Simulator.cpp src/Scheduler.cpp src/Hardware.cpp -o resources.exe
+    .\resources.exe
+    python experiments/run.py --verify experiments/reference
+    python experiments/run.py
+
+前两条验证链路竞争、内存峰值、输出保留与算子支持。后两条分别校验已提交的数据和重新运行整套实验，需要 Python 3.9 或以上版本。全量复跑使用新的输出目录，保留原始数据。
 
 ## 复现实验
 

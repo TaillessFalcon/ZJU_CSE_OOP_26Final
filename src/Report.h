@@ -11,6 +11,12 @@ struct Run {
     Result result;
 };
 
+struct CostStudy {
+    std::vector<Stage> variants;
+    std::vector<Run> trials; // stage 是候选图的位掩码
+    int winner=-1;
+};
+
 class ConsolePresenter {
 public:
     void print(std::ostream& out,const std::vector<Stage>&,const std::vector<Run>&) const;
@@ -18,5 +24,6 @@ public:
 
 class HtmlReporter {
 public:
-    std::string render(const std::vector<Stage>&,const std::vector<Run>&) const;
+    std::string data(const std::vector<Stage>&,const std::vector<Run>&,const CostStudy&) const;
+    std::string render(const std::string& json) const;
 };
