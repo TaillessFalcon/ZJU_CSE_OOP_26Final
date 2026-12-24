@@ -45,7 +45,8 @@ Assert-Result ($result.runs[3].used[1] -eq 3 -and $result.runs[9].traffic -eq 1)
 foreach ($r in $result.runs) {
     $last = [double[]]::new($r.devices.Count)
     $g = $result.stages[$r.stage]
-    for ($i=0;$i -lt $r.tasks.Count;$i++) {
+    $indices = if ($r.tasks.Count) { 0..($r.tasks.Count-1) | Sort-Object { $r.tasks[$_][1] } }
+    foreach ($i in $indices) {
         $d,$a,$b = $r.tasks[$i]
         if ($a -lt $last[$d]) { throw 'overlap' }
         foreach ($parent in $g.nodes[$i].parents) {
@@ -59,6 +60,15 @@ foreach ($r in $result.runs) {
     if ($r.policy -eq 'QUBO' -and [math]::Abs($r.optimal-$r.score) -gt 0.000001) { throw 'score' }
 }
 Write-Output 'PASS timeline and energy'
+$gapText = [IO.File]::ReadAllText("$scratch/examples/heft-gap.txt")
+$gap = Invoke-GraphCheck $gapText
+$h = $gap.runs | Where-Object { $_.policy -eq 'HEFT' -and $_.stage -eq 3 }
+Assert-Result ($h.ms -eq 8 -and $gap.runs[10].ms -eq 10 -and $gap.runs[11].fastest -gt $h.ms) 'HEFT can beat fixed-order enumeration'
+Assert-Result (($h.order -join ',') -eq '0,2,1,4,3' -and ($h.rank -join ',') -eq '13,5,9.5,1.5,1.875') 'upward ranks and priority order'
+Assert-Result (($h.tasks[4] -join ',') -eq '1,0,2.5' -and $h.tasks[1][1] -eq 2.5) 'insert into exact gap'
+$swap = Invoke-GraphCheck ($gapText -replace '(OP short [^\r\n]+)\r?\n(OP long [^\r\n]+)',"`$2`n`$1")
+$other = $swap.runs | Where-Object { $_.policy -eq 'HEFT' -and $_.stage -eq 3 }
+Assert-Result ($other.ms -eq $h.ms -and $swap.runs[10].ms -ne $gap.runs[10].ms) 'declaration order sensitivity'
 $miss=Invoke-GraphCheck ([IO.File]::ReadAllText("$scratch/examples/rerank-miss.txt"))
 $missTop=$miss.runs | Where-Object { $_.policy -eq 'QUBO 复选' -and $_.stage -eq $miss.stages[-1].id }
 Assert-Result ($missTop.ms -eq 7.5 -and (Get-LatencyRun $miss).ms -eq 6.5 -and $miss.runs[11].fastest -eq 6.5) 'replay misses the fastest allocation when it is outside the shortlist'

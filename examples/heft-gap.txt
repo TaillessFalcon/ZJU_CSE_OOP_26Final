@@ -1,0 +1,11 @@
+# Two branches share the same input. The short branch is listed first.
+INPUT X 2
+INPUT Y 3
+OP root ADD X Y 4 250000 4 1
+OP short MUL root X 4 250000 4 1
+OP long MUL root Y 10 250000 4 1
+OP join ADD short long 2 250000 4 1
+# Independent work fits exactly before the short branch starts on B.
+OP side RELU X 2.5 250000 4 1
+OUTPUT join
+OUTPUT side

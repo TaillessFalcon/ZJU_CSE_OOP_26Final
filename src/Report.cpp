@@ -57,6 +57,12 @@ static void summarize(ostream& s,const Run& run) {
     numbers(s,r.load);
     s << ",\"used\":";
     numbers(s,r.used);
+    if (!run.plan.order.empty()) {
+        s << ",\"order\":";
+        numbers(s,run.plan.order);
+        s << ",\"rank\":";
+        numbers(s,a.priority);
+    }
     s << ",\"tasks\":[";
     for (size_t i=0;i<r.tasks.size();++i) {
         const Task& t=r.tasks[i];

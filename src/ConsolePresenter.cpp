@@ -29,6 +29,12 @@ void ConsolePresenter::print(ostream& out,const vector<Stage>& stages,const vect
             for (size_t d=0;d<run.devices.size();++d)
                 out << run.devices[d].name << "  负载 " << r.load[d] << " ms  预留 " << r.used[d]
                     << "/" << run.devices[d].capacity << " MB\n";
+            if (!run.plan.order.empty()) {
+                out << "安排顺序（括号内为优先级）";
+                for (int i:run.plan.order)
+                    out << "  " << g.nodes()[i].out.name << "(" << stats.priority[i] << ")";
+                out << "\n";
+            }
             out << "算子\t设备\t开始(ms)\t结束(ms)\n";
             for (size_t i=0;i<r.tasks.size();++i) {
                 const Task& t=r.tasks[i];
@@ -49,7 +55,7 @@ void ConsolePresenter::print(ostream& out,const vector<Stage>& stages,const vect
             else out << "未枚举";
             out << "  求解用时 " << stats.elapsed << " ms\n";
             if (run.plan.error.empty()) out << "模型分数 " << stats.score << '\n';
-            if (stats.feasible) out << "最低分 " << stats.optimum << "  最短时延 " << stats.fastest << " ms\n";
+            if (stats.feasible) out << "最低分 " << stats.optimum << "  固定顺序最短时延 " << stats.fastest << " ms\n";
             if (!stats.shortlist.empty()) {
                 out << "下标\t模型分数\t时延(ms)\t设备顺序\n";
                 for (size_t i=0;i<stats.shortlist.size();++i) {

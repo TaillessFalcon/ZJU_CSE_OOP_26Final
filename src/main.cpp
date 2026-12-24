@@ -72,6 +72,13 @@ Devices parseDevices(const string& spec) {
     return ds;
 }
 
+Run runPolicy(const Scheduler& policy,const Graph& graph,const Devices& devices,size_t stage) {
+    Plan plan = policy.schedule(graph, devices);
+    Result result(int(devices.size()));
+    if (plan.error.empty()) result = plan.replay(graph, devices);
+    return Run{stage, devices, policy.name(), move(plan), move(result)};
+}
+
 vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
     vector<Run> runs;
     vector<Run> comparisons;
@@ -79,18 +86,18 @@ vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
     EFTScheduler eft;
     QuboScheduler qubo;
     LatencyScheduler latency;
+    HEFTScheduler heft;
     const Scheduler* policies[]={&load,&eft,&qubo};
+    const Scheduler* multiDevice[]={&latency,&heft};
     vector<Devices> configs(1,Devices{devices.front()});
     if (devices.size()>1) configs.push_back(devices);
     for (size_t stage:{size_t(0),stages.size()-1}) {
         const Graph& g=stages[stage].graph;
         for (const Devices& ds:configs) {
             for (const Scheduler* policy:policies) {
-                Plan plan=policy->schedule(g,ds);
-                Result result(int(ds.size()));
-                if (plan.error.empty()) result=Simulator(g,ds).replay(plan.allocation);
+                Run run=runPolicy(*policy,g,ds,stage);
                 // 同一次退火得到两份排程，原版与复选版可独立查看。
-                const SolverStats& stats = plan.stats;
+                const SolverStats& stats = run.plan.stats;
                 if (!stats.shortlist.empty()) {
                     const Candidate& winner = stats.shortlist.at(stats.winner);
                     Plan selected;
@@ -99,13 +106,11 @@ vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
                     Result replay = Simulator(g,ds).replay(selected.allocation);
                     comparisons.push_back(Run{stage,ds,"QUBO 复选",move(selected),move(replay)});
                 }
-                runs.push_back(Run{stage,ds,policy->name(),move(plan),move(result)});
+                runs.push_back(move(run));
             }
             if (ds.size()>1) {
-                Plan direct=latency.schedule(g,ds);
-                Result replay(int(ds.size()));
-                if (direct.error.empty()) replay=Simulator(g,ds).replay(direct.allocation);
-                comparisons.push_back(Run{stage,ds,latency.name(),move(direct),move(replay)});
+                for (const Scheduler* policy:multiDevice)
+                    comparisons.push_back(runPolicy(*policy,g,ds,stage));
             }
         }
     }

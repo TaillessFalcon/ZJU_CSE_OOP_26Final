@@ -85,7 +85,7 @@ function timeline(r,max){
  r.load.forEach((v,d)=>{
    let last=0;
    html+='<div class="lane">'+device(d)+'<div class="rail">';
-   r.tasks.forEach(([k,a,b],i)=>{
+   r.tasks.map(([k,a,b],i)=>[k,a,b,i]).sort((x,y)=>x[1]-y[1]).forEach(([k,a,b,i])=>{
     if(k!==d)return;
     if(a>last+1e-9){
      html+=block(last,a,max,'','等待 '+fmt(a-last),true);
@@ -97,7 +97,7 @@ function timeline(r,max){
    html+='</div></div>';
  });
  const links=[];
- for(const [p,i,a,b] of r.transfers){
+ for(const [p,i,a,b] of [...r.transfers].sort((x,y)=>x[2]-y[2])){
    let j=links.findIndex(x=>x.end<=a);
    if(j<0){j=links.length;links.push({end:0,s:''})}
    links[j].end=b;links[j].s+=block(a,b,max,'#ce6630',node(p)+' → '+node(i));
