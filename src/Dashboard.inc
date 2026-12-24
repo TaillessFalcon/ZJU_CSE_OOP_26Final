@@ -23,6 +23,14 @@ table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}td,t
 .wait{color:#735730;background:repeating-linear-gradient(135deg,#f7ebd6 0 4px,#fef6e9 4px 8px)}
 .axis{display:flex;justify-content:space-between;color:#526778}
 details{margin-top:12px}summary{cursor:pointer;color:#08766a}svg{display:block}section{margin:18px 0}
+.compare-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0}
+.compare-head button[aria-pressed=true]{background:#20485c;color:white}
+.compare-lane{display:grid;grid-template-columns:105px 1fr 110px;align-items:center;gap:12px;padding:6px 0}
+.compare-lane strong{text-align:right}.compare-lane .track{height:17px}
+.compare-lane .track div{background:#42658e}.compare-lane:last-child .track div{background:#08786f}
+.timings{overflow:auto}.timings table{margin:8px 0 14px}.timings td,.timings th{padding:8px}
+.comparison h2{margin:0 0 5px}.comparison p{margin:4px 0 12px}.comparison .flex{margin-top:14px}
+@media(max-width:520px){.compare-lane{grid-template-columns:85px 1fr 77px;font-size:13px;gap:6px}}
 @media(max-width:820px){nav{position:static;width:100%;padding:10px;flex-direction:row;overflow:auto}nav strong,nav small,nav span{display:none}nav button{white-space:nowrap;padding:7px 10px}main{margin:0;padding:16px}article{padding:16px}.bar{grid-template-columns:1fr 90px;gap:5px}.bar b{font-size:20px;grid-area:1/2}.track{grid-area:2/1/3/3;height:20px}}
 @media print{nav,button{display:none}main{margin:0}article{break-inside:avoid}*{print-color-adjust:exact}}
 </style></head><body><nav><strong>计算图调度实验室</strong><div id="menu" style="display:contents"></div><small id="spec"></small></nav>
@@ -38,7 +46,7 @@ const ms=x=>fmt(x)+' ms',graph=r=>r.stage===original.id?'原图':'优化图';
 const config=r=>r.devices.map(d=>d.name).join(' + ');
 const {devices:all}=R.reduce((a,b)=>a.devices.length>b.devices.length?a:b);
 const groups=new Set(R.map(r=>r.stage+'|'+config(r))).size;
-const names=['实验首页','设备时间线','图优化过程',groups===4?'四组对照':'实验对照','QUBO 验证'];
+const names=['实验首页','设备时间线','图优化过程',groups===4?'四组对照':'实验对照','QUBO 验证','退火对照'];
 const lookup=(stage,policy,devices)=>R.find(r=>r.stage===stage && r.policy===policy &&
  r.devices.length===devices.length && r.devices.every((d,i)=>d.name===devices[i].name));
 const baseline=lookup(optimized.id,'最低负载',all.slice(0,1));
@@ -63,7 +71,7 @@ function home(){
  shown.map((r,i)=>'<div class="bar"><span>'+config(r)+'　'+(r===a&&!solo?'单独执行':r===c?'最早完成 EFT':r.policy)+'</span>'+
  (r.error?'<small>'+r.error+'</small>':'<div class="track"><div style="width:'+100*r.ms/limit+'%;background:'+['#476689','#cf6a37','#088579'][i]+'"></div></div><b>'+fmt(r.ms)+' <small>ms</small></b>')+'</div>').join('')+
  '<div class="insight">'+(solo?'':'按最低负载分配，加入 '+all.slice(1).map(d=>d.name).join('、')+' 后'+compare(a,b)+'。<br>')+'保持设备不变，改用最早完成时间优先后'+compare(b,c)+'。</div>'+
- '<button class="primary" onclick="show(1)">查看等待原因　→</button></article>'+
+ '<button class="primary" onclick="show(1)">查看等待原因　→</button> '+(solo?'':'<button onclick="show(5)">比较两种退火评分</button>')+'</article>'+
  '<div class="flex"><small>运行算子　'+original.nodes.length+' → '+optimized.nodes.length+'　　输出　'+value(optimized)+'</small><button onclick="show(3)">完整实验数据</button></div>';
 }
 function block(start,end,max,color,label,wait=false){
@@ -159,9 +167,42 @@ function qubo(){
  return h+'<button onclick="show(1,'+i+')">查看原版排程</button></article>';
  }).join('');
 }
+function compareTimelines(stage){
+ const list=['QUBO','QUBO 复选','时延退火'].map(name=>lookup(stage,name,all)).filter(r=>r&&!r.error);
+ const max=Math.max(0.00001,...list.map(r=>r.ms));
+ view.innerHTML='<h1>退火方案的设备时间线</h1><p>各图使用相同的时间刻度，斜纹表示等待输入。</p><button onclick="show(5,'+stage+')">返回退火对照</button>'+list.map(r=>timeline(r,max)).join('');
+ window.scrollTo(0,0);
+}
+function annealing(stage){
+ if(all.length<2)return '<h1>退火对照</h1><p>当前只有一台设备，所有任务的去向已经确定。使用至少两台设备时可比较两种退火评分。</p>';
+ const g=stage===original.id?original:optimized;
+ const q=lookup(g.id,'QUBO',all),top=lookup(g.id,'QUBO 复选',all),direct=lookup(g.id,'时延退火',all);
+ const choices=[q,top,direct].filter(Boolean);
+ const ok=choices.filter(r=>!r.error);
+ const limit=Math.max(...ok.map(r=>r.ms),0.00001);
+ const controls=[optimized,original].map(s=>'<button aria-pressed="'+(g===s)+'" onclick="show(5,'+s.id+')">'+(s===optimized?'优化图':'原图')+' · '+s.nodes.length+' 个算子</button>').join('');
+ const summary=q.steps&&direct.steps?'相同起点、随机种子 '+direct.seed+'、各 '+direct.steps+' 次提案。两种评分可能让搜索走向不同的方案。':'设备 '+config(direct)+'。';
+ let html='<h1>直接用时延评分，排程会更快吗？</h1><div class="compare-head">'+controls+'</div><p>'+summary+'</p>';
+ if(!g.nodes.length)return html+'<article>所有输出都已确定，时延为 0 ms，无需搜索。</article>';
+ html+='<article class="comparison"><h2>排程的仿真时延</h2><p>从第一个算子启动到最后一个完成，越短越好。'+(q.feasible?'固定顺序下，枚举最短为 '+ms(q.fastest)+'。':'当前没有可用的枚举最短值。')+'</p><div>'+
+ choices.map(r=>r.error?'<p>'+r.policy+'　'+r.error+'</p>':'<div class="compare-lane"><span>'+r.policy+'</span><div class="track"><div style="width:'+100*r.ms/limit+'%"></div></div><strong>'+ms(r.ms)+'</strong></div>').join('')+'</div>';
+ if(ok.length){
+   html+='<div class="flex"><small>按相同刻度查看设备等待和并行计算</small><button onclick="compareTimelines('+g.id+')">对齐时间线</button></div>';
+ }
+ html+='</article>';
+ const active=[q,direct].filter(r=>r.steps);
+ if(!active.length)return html;
+ const replayCount=r=>r===q?r.shortlist.length:r.steps+1-r.overCapacity;
+ html+='<article class="comparison"><h2>电脑为找方案花了多久？</h2><p>每次运行的用时会波动。评分次数含初始方案，回放次数排除验证和展示。</p>'+
+ '<div class="timings">'+table(['评分方式','评分次数','超容量','仿真回放','搜索用时','求解总用时'],active.map(r=>[r===q?'QUBO + 复选':'时延退火',r.steps+1,r.overCapacity,replayCount(r),ms(r.searchMs),ms(r.elapsed)]))+'</div>'+
+ '<small>QUBO 用矩阵打分，搜索后最多回放四份候选。时延退火对每份可行提案回放，超容量时只计算惩罚。总用时含建模和复选，不含穷举。</small></article>';
+ if(direct.trace.length)html+='<article class="comparison"><h2>时延退火何时找到更快的排程？</h2><p>只记录历史最佳时延下降的时刻，步数 0 表示初始方案。</p>'+
+ table(['提案步数','当时最短时延'],direct.trace.map(([step,time])=>[step,ms(time)]))+'</article>';
+ return html;
+}
 function show(page,index=-1){
  menu.innerHTML=names.map((name,i)=>'<button class="'+(page===i?'active':'')+'" onclick="show('+i+')"><span>0'+(i+1)+'</span>'+name+'</button>').join('');
- view.innerHTML=[home,lines,graphs,experiments,qubo][page](index);window.scrollTo(0,0);
+ view.innerHTML=[home,lines,graphs,experiments,qubo,annealing][page](index);window.scrollTo(0,0);
 }
 show(0);
 </script></body></html>

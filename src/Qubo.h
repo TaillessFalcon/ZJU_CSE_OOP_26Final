@@ -1,8 +1,8 @@
 #pragma once
-#include "Scheduler.h"
+#include "Annealing.h"
 #include <utility>
 
-class Qubo {
+class Qubo : public AnnealingObjective {
     const Graph& graph;
     Devices devices;
     struct Coefficient { double cost=0; long long violation=0; };
@@ -21,11 +21,13 @@ public:
     int size() const { return int(q.size()); }
     std::vector<int> encode(const Assignment&) const;
     double energy(const std::vector<int>& bits) const;
+    double score(const Assignment& allocation, long long) override {
+        return energy(encode(allocation));
+    }
     double objective(const Result& result) const;
 };
 
 class QuboScheduler:public Scheduler {
-    static void anneal(const Graph&,const Devices&,const Qubo&,Plan&);
     static void enumerate(const Graph&,const Devices&,const Qubo&,SolverStats&);
 public:
     std::string name() const override { return "QUBO"; }

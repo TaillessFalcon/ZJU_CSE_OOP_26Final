@@ -70,6 +70,7 @@ static void summarize(ostream& s,const Run& run) {
       << ",\"fastest\":" << a.fastest << ",\"feasible\":" << a.feasible << ",\"count\":" << a.candidates
       << ",\"bits\":" << a.bits << ",\"penalty\":" << a.penalty
       << ",\"seed\":" << a.seed << ",\"steps\":" << a.steps
+      << ",\"searchMs\":" << a.searchMs << ",\"overCapacity\":" << a.overCapacity
       << ",\"startTemperature\":" << a.startTemperature << ",\"endTemperature\":" << a.endTemperature << ",\"trace\":[";
     k=0;
     for (auto& p:a.trace) s << (k++?",":"") << "[" << p.first << "," << p.second << "]";

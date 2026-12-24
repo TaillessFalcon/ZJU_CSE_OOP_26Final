@@ -6,6 +6,8 @@ struct SolverStats {
     double score=0, elapsed=0, optimum=0, fastest=0, penalty=0;
     double startTemperature=0, endTemperature=0;
     int candidates=0, feasible=0, bits=0, steps=0;
+    int overCapacity=0; // 初始分配和提案中超出静态容量的次数
+    double searchMs=0;  // 不含建模、复选、枚举及展示的搜索用时
     unsigned seed=0;
     std::vector<std::pair<int,double> > trace;
     std::vector<Candidate> shortlist; // 最终按原方案、备选方案的顺序保存
