@@ -21,6 +21,7 @@ LatencyObjective::LatencyObjective(const Graph& g, const Devices& ds)
 Plan LatencyScheduler::schedule(const Graph& g, const Devices& ds) const {
     validateDevices(ds);
     Plan plan;
+    if (customized(ds)) { plan.error="扩展设备模式停用静态约束退火"; return plan; }
     if (g.nodes().empty()) return plan;
     long long available = 0;
     for (const Device& d : ds) available += d.capacity;

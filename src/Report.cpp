@@ -29,7 +29,7 @@ static void describe(ostream& s,const Stage& st,size_t id) {
     k=0;
     for (auto& op:g.nodes()) {
         s << (k++?",":"") << "{\"name\":\"" << op.out.name << "\",\"type\":\"" << op.type
-          << "\",\"ms\":" << op.ms << ",\"mb\":" << op.out.mb() << ",\"inputs\":";
+          << "\",\"ms\":" << op.ms << ",\"mb\":" << op.out.mb() << ",\"memory\":" << op.memory << ",\"inputs\":";
         strings(s,op.inputs);
         s << ",\"parents\":";
         numbers(s,op.parents);
@@ -50,13 +50,21 @@ static void summarize(ostream& s,const Run& run) {
     for (size_t i=0;i<run.devices.size();++i) {
         const auto& d=run.devices[i];
         s << (i?",":"") << "{\"name\":\"" << d.name << "\",\"speed\":" << d.speed
-          << ",\"capacity\":" << d.capacity << "}";
+          << ",\"capacity\":" << d.capacity << ",\"launch\":" << d.launch << "}";
     }
     s << "],\"stage\":" << run.stage << ",\"policy\":\"" << run.policy << "\",\"error\":\""
       << run.plan.error << "\",\"ms\":" << r.latency << ",\"traffic\":" << r.traffic << ",\"load\":";
     numbers(s,r.load);
     s << ",\"used\":";
     numbers(s,r.used);
+    s << ",\"live\":" << run.devices.front().live << ",\"memory\":[";
+    for (size_t d=0;d<r.memory.size();++d) {
+        s << (d?",[":"[");
+        size_t pos=0;
+        for (const auto& p:r.memory[d]) s << (pos++?",[":"[") << p.first << "," << p.second << "]";
+        s << "]";
+    }
+    s << "]";
     if (!run.plan.order.empty()) {
         s << ",\"order\":";
         numbers(s,run.plan.order);
@@ -102,6 +110,16 @@ string HtmlReporter::render(const vector<Stage>& stages,const vector<Run>& runs)
     for (size_t i=0;i<runs.size();++i) {
         if (i) s << ",";
         summarize(s,runs[i]);
+    }
+    const Devices& full=max_element(runs.begin(),runs.end(),[](const Run& a,const Run& b){
+        return a.devices.size()<b.devices.size();
+    })->devices;
+    s << "],\"contention\":" << full.front().contended << ",\"links\":[";
+    for (size_t i=0;i<full.size();++i) {
+        s << (i?",[":"[");
+        for (size_t j=0;j<full.size();++j)
+            s << (j?",":"") << (i==j ? 0 : full[i].bandwidthTo(full[j]));
+        s << "]";
     }
     s << "]}</script>";
     static const char page[]=

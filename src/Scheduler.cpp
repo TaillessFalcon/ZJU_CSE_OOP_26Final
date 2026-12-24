@@ -7,8 +7,12 @@ vector<double> LongestTaskFirst::scores(const Graph& graph,const Devices& device
     vector<double> cost;
     for (const Op& op:graph.nodes()) {
         double sum=0;
-        for (const Device& d:devices) sum+=op.ms/d.speed;
-        cost.push_back(sum/devices.size());
+        int count=0;
+        for (const Device& d:devices) if (d.supports(op)) {
+            sum+=d.duration(op);
+            ++count;
+        }
+        cost.push_back(count ? sum/count : 0);
     }
     return cost;
 }
@@ -17,11 +21,15 @@ vector<double> CriticalPathFirst::scores(const Graph& graph,const Devices& devic
     const vector<Op>& ops=graph.nodes();
     const vector<double> cost=LongestTaskFirst().scores(graph,devices);
     vector<double> rank(ops.size());
+    double perMB=0;
+    for (const Device& a:devices) for (const Device& b:devices)
+        if (a.name!=b.name) perMB+=1/a.bandwidthTo(b);
+    if (devices.size()>1) perMB/=double(devices.size())*(devices.size()-1);
     // 逆拓扑传播。每个父节点只记录最长的后续路径。
     for (int i=int(ops.size())-1;i>=0;--i) {
         rank[i]+=cost[i];
         for (int p:ops[i].parents) {
-            double delay=devices.size()>1 ? Simulator::delay(ops[p]) : 0;
+            double delay=ops[p].out.mb()*perMB;
             rank[p]=max(rank[p],delay+rank[i]);
         }
     }
@@ -64,7 +72,7 @@ Plan GreedyScheduler::schedule(const Graph& graph,const Devices& devices) const 
         for (size_t d=0;d<devices.size();++d)
             if (sim.fits(int(d))) candidates.push_back(int(d));
         if (candidates.empty()) {
-            plan.error=graph.nodes()[i].out.name+" 没有足够的剩余内存";
+            plan.error=graph.nodes()[i].out.name+" 当前排程无可用设备（容量或算子支持）";
             plan.allocation.clear();
             return plan;
         }

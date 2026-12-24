@@ -27,7 +27,7 @@ void ConsolePresenter::print(ostream& out,const vector<Stage>& stages,const vect
         else {
             out << "总时延 " << r.latency << " ms  传输 " << r.traffic << " ms\n";
             for (size_t d=0;d<run.devices.size();++d)
-                out << run.devices[d].name << "  负载 " << r.load[d] << " ms  预留 " << r.used[d]
+                out << run.devices[d].name << "  负载 " << r.load[d] << (run.devices[d].live?" ms  峰值 ":" ms  预留 ") << r.used[d]
                     << "/" << run.devices[d].capacity << " MB\n";
             if (!run.plan.order.empty()) {
                 out << "安排顺序（括号内为优先级）";

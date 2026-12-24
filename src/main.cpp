@@ -125,13 +125,19 @@ int wmain(int argc,wchar_t** argv) {
     try {
         const wstring root=executableFolder();
         wstring input;
+        bool configured=false;
         Devices ds={{"A",2,8},{"B",1,3}};
         for (int i=1;i<argc;++i) {
             wstring arg=argv[i];
             if (arg==L"--no-open") continue;
-            if (arg==L"--devices" && i+1<argc) ds=parseDevices(utf8(argv[++i]));
+            if (arg==L"--devices" || arg==L"--hardware") {
+                if (configured || i+1>=argc) throw invalid_argument("只能提供一组设备或一个硬件配置文件");
+                configured=true;
+                wstring spec=argv[++i];
+                ds=arg==L"--devices" ? parseDevices(utf8(spec)) : parseHardware(readFile(spec));
+            }
             else if (input.empty() && arg.find(L"--")!=0) input=arg;
-            else throw invalid_argument("用法 Scheduler.exe [--no-open] [--devices A:2:8,B:1:3] [graph.txt]");
+            else throw invalid_argument("用法 Scheduler.exe [--no-open] [--devices A:2:8,B:1:3 | --hardware file.cfg] [graph.txt]");
         }
         if (input.empty()) input=root+L"examples\\demo.txt";
         vector<string> removed;
