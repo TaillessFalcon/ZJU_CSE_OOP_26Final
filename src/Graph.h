@@ -35,6 +35,8 @@ private:
     void addEdge(int from, int to);
 public:
     static Graph parse(const std::string& text, std::vector<std::string>& removed);
+    // Validated tensor tasks, already in dependency order. No scalar evaluation.
+    static Graph fromTasks(std::vector<Op> tasks);
     const std::map<std::string,double>& sources() const { return sources_; }
     const std::set<std::string>& constants() const { return constants_; }
     const std::vector<Op>& nodes() const { return nodes_; }

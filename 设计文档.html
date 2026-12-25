@@ -6,7 +6,7 @@
 <h1>面向算力调度的计算图构建与优化</h1>
 <p>同一张优化图在设备 A 上需要 8.5 ms。增加 B 后，最低负载策略让长乘法在较慢的 B 上执行，整张图用时增至 11.5 ms。按预计完成时刻分配后，长乘法留在 A，总时延降到 7.5 ms。以下结果来自随包示例的 C++ 仿真。</p>
 <h2>程序如何组织一次实验</h2>
-<p>主程序读取 TXT，清理无效节点并保存原图。优化器在副本上依次执行三次变换。逐次校验数值后，程序对原图和优化图分别运行 A 单机与 A、B 双机实验，每组执行三种策略。终端和网页共享同一批记录。</p>
+<p>TXT 路径清理无效节点并保存原图，优化器逐次改写和核对输出，调度器比较单机与双机方案。前四页说明基础仿真。第五页起介绍基于真实张量和 CPU、GPU 实测数据的异构执行。</p>
 <table><tr><th>模块</th><th>职责与数据流向</th></tr>
 <tr><td>Graph</td><td>只读接口暴露算子与依赖。改写副本经拓扑校验后返回。</td></tr>
 <tr><td>GraphOptimizer</td><td>依次调用 OptimizationPass，保存图快照和变换记录。</td></tr>
@@ -20,7 +20,7 @@ OP y MUL X K 8 250000 4 1
 OUTPUT y</pre>
 <p>这条 MUL 记录将 X 与 K 相乘，基准耗时 8 ms。输出张量 y 有 250000 个元素，每个元素 4 字节，共 1 MB。最后一项是独立的静态内存预留量。标量计算验证表达式，张量元数据决定通信量。</p>
 <p>解析器先登记所有定义和行号，再按输入名查找生产者，因而允许前向引用。Kahn 拓扑排序用最小堆按声明顺序处理同时就绪的算子。未排完说明存在环。多次引用同一输入时保留运算位置，只建立一条调度依赖。最后从全部输出反向标记，清理无用分支。</p>
-<footer>计算图与数据流<span>01 / 04</span></footer></section>
+<footer>计算图与数据流<span>01 / 08</span></footer></section>
 <section><header>面向对象程序设计<span>图优化与类设计</span></header>
 <h1>七个算子如何缩减到四个</h1>
 <p>示例令 X = 2、Y = 3、V = 2，常量 K = 2。原图重复计算 X + Y，用两个结果分别乘以 U = K × K 和 V。最后将两路相加，经过 ReLU 后输出正值，负值归零。</p>
@@ -37,10 +37,10 @@ OUTPUT y</pre>
 <tr><td>算子融合</td><td>5 → 4</td><td>加法结果仅供一个 ReLU 使用且无须单独输出。两者基准耗时均至少 1 ms 时省去一次启动，合计 3 ms，预留量取较大值。</td></tr></table>
 <p>三个派生类 ConstantFoldingPass、CSEPass 和 FusionPass 分别实现 apply。CSE 先找出等价表达式，再优先保留指定输出的名称，统一更新所有消费者。若两个名称都要输出，它们共享一个生产者，输出顺序不变。</p>
 <p>每一步重建依赖并逐项复核所有输出。默认输入得到 30。仅将 V 改为 −6，两路之和为 −10，输出为 0。仅将 X 改为 3，输出为 36。后两例分别检查激活函数和运行时输入是否被正确保留。</p>
-<h2>两层继承让三种策略共用计时规则</h2>
-<p>Scheduler 提供纯虚函数和虚析构函数。主程序通过基类指针调用具体策略。GreedyScheduler 负责拓扑遍历、容量筛选及状态更新，两个子类只重写 selectDevice。MinLoadScheduler 选择累计计算时间最短的设备，EFTScheduler 用只读试算选择最早完成当前算子的设备，平局选 A。</p>
+<h2>两层继承与策略组合</h2>
+<p>Scheduler 提供纯虚函数和虚析构函数。GreedyScheduler 将就绪任务排序和设备选择交给两个策略接口。最低负载选择累计计算时间最短的设备。EFT 试算最早完成时间。HEFT 先按向上优先级安排任务，并尝试插入空档。</p>
 <p>QuboScheduler 直接继承 Scheduler，一次决定整张图的分配。所有策略都交给 Simulator 重新回放。试算和回放共用 predict，只有 commit 会更新设备状态。</p>
-<footer>优化条件与多态<span>02 / 04</span></footer></section>
+<footer>优化条件与多态<span>02 / 08</span></footer></section>
 <section><header>面向对象程序设计<span>四组对照实验</span></header>
 <h1>增加设备后，多出的 3 ms 花在哪里？</h1>
 <p>设备 A 的相对算力为 2，预留上限为 8 MB。B 的相对算力为 1，上限为 3 MB。示例中每个算子预留 1 MB，直到整图结束。每台设备串行执行，设备之间可并行。外部输入和常量已在两端就绪，不产生传输。</p>
@@ -60,7 +60,7 @@ OUTPUT y</pre>
 <p>相对单机，长乘法多用 4 ms，通信增加 1 ms，短乘法并行省去 2 ms，所以整图多用 <b>4 + 1 − 2 = 3 ms</b>。设备等待时长和整图时延增量衡量的是两个不同问题。</p>
 <h2>换用最早完成时间优先</h2>
 <p>EFT 预测长乘法在 A 上第 5 ms 完成，在 B 上第 9.5 ms 完成，因此选 A。短乘法分给 B，结果在第 6 ms 送回 A。融合算子再用 1.5 ms。两种双设备方案传输耗时都为 1 ms，任务放在哪里决定了哪条分支拖慢汇合。</p>
-<footer>数据来自 examples/demo.txt 的仿真输出<span>03 / 04</span></footer></section>
+<footer>数据来自 examples/demo.txt 的仿真输出<span>03 / 08</span></footer></section>
 <section><header>面向对象程序设计<span>进阶求解与测试</span></header>
 <h1>如何验证 QUBO 的解</h1>
 <p>令 xᵢd 表示算子 i 是否分配到设备 d，变量取 0 或 1。Lᵈ 是 d 上的累计计算耗时，T₀ 是同一张图在 A 上的理论串行时间。C 是所有跨设备依赖的传输时间之和，每条边按不同设备的分配变量乘积加权。Mᵈ 表示总预留，Bᵈ 表示设备容量，sᵈ 为二进制编码的非负剩余容量。</p>
@@ -75,5 +75,147 @@ OUTPUT y</pre>
 <tr><td>优化图</td><td>15 / 16</td><td>7.82353</td><td>7.82353</td><td>10.5 ms</td><td>7.5 ms</td></tr></table>
 <p>依次将编号展开为 m 进制，至多检查 65536 种分配。可行解逐项核对直接目标与矩阵能量，并计算固定拓扑顺序下的最短时延。优化图的最低分方案把末尾融合放到 B，两个乘法在 A 串行。负载项没有直接刻画依赖等待，所以最低分仍比最快方案慢 3 ms。枚举结果只用于验证。</p>
 <h2>复现方法与范围</h2>
-<p>在 Windows 解压后双击 Scheduler.exe，或按 README.md 用 PowerShell 7 执行 tests/check.ps1。测试覆盖输出、依赖、容量、温度缩放及多设备分配。仿真只比较给定参数下的调度方案，忽略真实硬件的缓存、带宽竞争与动态内存释放。退火搜索的主机用时另列，不计入仿真总时延。</p>
-<footer>数据来自离线报告的 QUBO 验证页<span>04 / 04</span></footer></section></html>
+<p>双击 Scheduler.exe 查看基础仿真。QUBO 复选按时延重排候选，直接时延退火在每一步回放。两者只用于基础设备模型。自定义链路与动态内存可用贪心策略单独测试。求解用时与排程时延分开报告。</p>
+<footer>数据来自离线报告的 QUBO 验证页<span>04 / 08</span></footer></section>
+<!--runtime-->
+<style>.real{font-size:11.3pt;line-height:1.64}.real h3{color:#087568;font-size:13pt;margin:16px 0 6px}.real table{font-size:10.5pt}.real td{padding:6px 8px}.real td:first-child{min-width:124px}.real a{color:#087568}</style>
+<section class="real"><header>面向对象程序设计<span>真实异构计算与验证</span></header><h1>同一份排程从哪里来</h1><p>PyTorch FX 追踪静态推理模型。C++ 接收图描述和本机校准表，在不加载权重的情况下做改写、分组、调度和预测。Python 读取冻结的排程执行真实算子，再把测量结果交给 C++ 生成自包含的 HTML。重新计算排程不需要显卡，实际测量需要匹配的硬件环境。</p>
+<table>
+<thead>
+<tr>
+<th>交接文件</th>
+<th>内容与约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>graph.json</td>
+<td>单个连续 FP32 NCHW 输入、一个输出、调用编号、按参数顺序排列的输入、输出形状、模块引用和参数量</td>
+</tr>
+<tr>
+<td>profile.json</td>
+<td>CPU 线程、设备、校准点、设备内存预算、两向拷贝的固定成本与字节斜率</td>
+</tr>
+<tr>
+<td>plan.json</td>
+<td>图版本、折叠记录、调用到任务映射、设备队列、分配、静态预留量、耗时预测和事件</td>
+</tr>
+<tr>
+<td>measurements.json</td>
+<td>各轮时延、数值误差、独立采集的流时间线、算子验证、配对统计和双分支的 GPU 活动证据</td>
+</tr>
+</tbody>
+</table>
+<p>事件按 [消费者任务、来源任务、设备、开始、结束] 保存。来源为 −1 时表示计算，其他值表示拷贝。时间单位为毫秒。任务 0 和最后一个任务是 CPU 输入输出边界，不计为算子。验证器拒绝悬空引用、错误依赖、重复任务和不匹配的设备队列。JSON 不包含权重、中间张量或可以执行的 Python 代码。</p><h3>复现真机实验</h3><pre>python -B runtime/run.py --models fire resnet18
+python -B tests/runtime_test.py -v</pre><p>硬件和权重要求见 README.md。evidence 保存六个模型的校准表、排程、实测记录和报告。无需登录或联网即可打开 report.html。</p><footer>GraphLab　真机实验<span>05 / 08</span></footer></section>
+<section class="real"><header>面向对象程序设计<span>真实异构计算与验证</span></header><h1>C++ 如何组织图与算法</h1><table>
+<thead>
+<tr>
+<th>类型</th>
+<th>核心职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TensorGraph、OpNode、TensorDesc</td>
+<td>按值保存调用和张量规格。调用 ID 独立于模块名，依赖列表保留输入顺序</td>
+</tr>
+<tr>
+<td>OpRule 及派生类</td>
+<td>在校验时检查拼接轴、卷积通道及形状。工作量按算子行为多态计算</td>
+</tr>
+<tr>
+<td>GraphPass</td>
+<td>模板基类分别约束标量图和张量图。ConvBnFoldPass 仅改写可安全折叠的推理分支</td>
+</tr>
+<tr>
+<td>TaskGraph</td>
+<td>把分组映射到既有 Graph。每个任务保留所有原始调用，输入和输出固定在 CPU</td>
+</tr>
+<tr>
+<td>CalibratedCostModel</td>
+<td>按设备和算子规格查表或插值。把耗时送入 Device，让排序和设备选择共用同一套估计</td>
+</tr>
+<tr>
+<td>GreedyScheduler</td>
+<td>组合任务优先级与设备选择策略。EFT 按拓扑顺序，HEFT 按向上优先级并在空档中插入任务</td>
+</tr>
+<tr>
+<td>Simulator、PlanExporter</td>
+<td>静态容量检查、日程回放和跨设备拷贝。导出插空后的实际设备顺序，避免用安排次序代替执行次序</td>
+</tr>
+</tbody>
+</table>
+<h3>通用导入的边界</h3>
+<p>支持 Conv2d、BatchNorm2d、ReLU、MaxPool2d、AdaptiveAvgPool2d、同形状 Add、Concat、Flatten 和 Linear 的已适配调用形式。C++ 不检查网络名称。单独的四调用残差图复用同一个 ReLU，测试重复调用和分支汇合。依赖值的动态分支、多输入或多输出模型、未知算子、非连续张量及无法安全改写的原地操作不在本次范围内。</p>
+<p>Conv-BN 折叠需要推理统计量和唯一消费者。执行器为被折叠的调用单独生成参数，其余调用仍使用原权重。分组沿单消费者链吸收相邻的 BN 或 ReLU，分叉和汇合保留边界。分组不删除内核，也不扣除仿真示例中的 1 ms。</p>
+<p>Fire 中的三对卷积与激活加一次拼接形成四个调度任务。固定拓扑顺序枚举 128 种逐算子分配和 16 种分组分配。枚举只用作小图参照。反序执行两个分支后，拼接仍按 1×1 路在前、3×3 路在后。</p><footer>GraphLab　真机实验<span>06 / 08</span></footer></section>
+<section class="real"><header>面向对象程序设计<span>真实异构计算与验证</span></header><h1>独立验证与计时</h1><h3>性能与资源模型</h3>
+<p>卷积工作量取 2 × 输出元素数 × 每组输入通道 × 核高 × 核宽。全连接使用 2 × 输出元素数 × 输入特征数。其他计算按逻辑读写量估算，Flatten 使用视图开销。固定批量、通道、算子属性、精度和布局，仅对空间尺寸变化做区间内线性插值。校准区间外直接报告缺失规格。</p>
+<p>同方向传输按队列执行，耗时为方向固定开销加字节数乘斜率。分配时按任务中间量向上取整到 MB 做静态筛选，导出时再按字节检查激活、每台设备去重后的权重及传输缓冲。容量不足会报告失败，不自动回溯重排。预留量是规划预算，未计入所有框架分配与临时工作区，不能等同显存峰值。</p>
+<h3>独立计时</h3>
+<p>使用 Intel Core Ultra 9 275HX、RTX 5060 Laptop GPU、PyTorch 2.11.0+cu130、torchvision 0.26.0+cu130，测量时电源计划为 Silent。固定种子 2026、批量 1、FP32、CPU 4 线程，关闭 TF32。ResNet-18 使用已缓存的预训练权重。其他模型使用固定种子初始化，仅验证推理计算。</p>
+<p>ResNet-18 用 192 和 256 像素边长校准，224 验证。其他模型用 48 和 64 校准，56 验证。固定排程后才测目标算子和整图。双向拷贝分别拟合，另留 2 MiB 样本。每组预热 10 次，随机交错测量 30 轮。输入从 CPU 出发，输出回到 CPU。计时包含执行器调度、数据准备与等待，排除权重加载、校准、求解及报告生成。</p>
+<p>CPU 使用工作队列。GPU 使用一个计算流，同步模式与计算共用流，重叠模式为两个传输方向各设一个独立流。消费者等待数据就绪事件。使用页锁定缓冲区，在设备完成前不释放。计划时间仅决定事件先后关系，执行器不按预测时长休眠。</p>
+<p>每组比较输出形状、类型、有限性及逐元素误差。容差为 0.0001 加参考值绝对值的 0.001 倍。六张图共 76 组真机记录通过核对，最大绝对误差约 6.74 × 10⁻⁶。每轮记录主机单调时钟时延，另采集 CUDA 事件时间线。GPU 内核与拷贝是否重叠以独立性能分析的活动区间为准。</p><h3>怎样看一次双分支测量</h3><p>固定一条分支在 CPU、另一条在 GPU，比较同步和独立传输流。主机记录 CPU 算子，CUDA 事件记录流跨度，另用 torch.profiler 导出 GPU 内核与拷贝时间。流的事件跨度还包含等待，不能把整段算作计算。</p><footer>GraphLab　真机实验<span>07 / 08</span></footer></section>
+<section class="real"><header>面向对象程序设计<span>真实异构计算与验证</span></header><h1>实测结果与局限</h1><p>ResNet-18 从 69 次调用折叠为 49 次，两个版本均可分成 40 个任务。下表为 224 × 224 的端到端中位时延，单位 ms。单设备只测同步模式。每个图版本分别有两种算法和两种粒度，固定排程后切换传输方式。</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th style="text-align: right;">原图同步</th>
+<th style="text-align: right;">原图独立流</th>
+<th style="text-align: right;">折叠同步</th>
+<th style="text-align: right;">折叠独立流</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>纯 CPU</td>
+<td style="text-align: right;">52.30</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">48.04</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>纯 GPU</td>
+<td style="text-align: right;">11.19</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">8.45</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>逐算子 EFT</td>
+<td style="text-align: right;">18.85</td>
+<td style="text-align: right;">18.80</td>
+<td style="text-align: right;">16.42</td>
+<td style="text-align: right;">16.06</td>
+</tr>
+<tr>
+<td>逐算子 HEFT</td>
+<td style="text-align: right;">18.22</td>
+<td style="text-align: right;">18.37</td>
+<td style="text-align: right;">15.42</td>
+<td style="text-align: right;">15.04</td>
+</tr>
+<tr>
+<td>分组 EFT</td>
+<td style="text-align: right;">13.90</td>
+<td style="text-align: right;">14.04</td>
+<td style="text-align: right;">13.26</td>
+<td style="text-align: right;">12.75</td>
+</tr>
+<tr>
+<td>分组 HEFT</td>
+<td style="text-align: right;">14.36</td>
+<td style="text-align: right;">14.14</td>
+<td style="text-align: right;">12.46</td>
+<td style="text-align: right;">12.59</td>
+</tr>
+</tbody>
+</table>
+<p><strong>增加设备为何更慢？</strong> 折叠图的纯 GPU 路径只搬运输入与输出，共 606,112 字节。分组 HEFT 需要搬运 4,917,248 字节。模型预测同步模式下分组 HEFT 为 5.68 ms，纯 GPU 为 6.11 ms。实测分别为 12.46 和 8.45 ms，排序反转。模型简化了主机发射、线程等待和页锁定缓冲复制，单靠数据量无法解释全部差值。</p>
+<p><strong>预测误差有多大？</strong> 80 项独立算子与设备规格中，76 项未命中精确查表，平均绝对百分比误差为 19.50%。整图误差另外计算。相同分配与顺序的记录在网页标星，不能据此判定算法优劣。对每轮成对时差进行 2,000 次自助重采样，ResNet-18 的 16 个配对区间都包含零，样本不足以区分对应的策略或传输方式。</p>
+<p><strong>实际发生重叠了吗？</strong> 普通、加宽和加深双分支图各有一份固定混合排程。每种传输模式单独采集一次 GPU 活动。三图两种模式的拷贝与内核交叠均为 0 ms。同步和独立流允许不同程度的并行，本次没有观察到实际交叠。独立采集也会影响发射时机，不用于正式速度排名。</p>
+<p><strong>仿真与真机分开解释。</strong> QUBO、复选和直接时延退火使用基础模拟设备。大规模仿真复跑 2,016 组常规配置和 18 组小图精确对照，校验 48,816 行原始记录、16,272 次独立回放。详细仿真方法见 <a href="methods.md">算法说明</a>。真机结论仅适用于本机、当前输入与执行器。</p><footer>GraphLab　真机实验<span>08 / 08</span></footer></section>
+</html>

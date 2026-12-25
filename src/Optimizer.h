@@ -8,12 +8,14 @@ struct Stage {
     std::vector<std::string> changes;
 };
 
-class OptimizationPass {
+template<class GraphType>
+class GraphPass {
 public:
-    virtual ~OptimizationPass() {}
+    virtual ~GraphPass() {}
     virtual std::string name() const=0;
-    virtual Graph apply(const Graph&, std::vector<std::string>& changes) const=0;
+    virtual GraphType apply(const GraphType&, std::vector<std::string>& changes) const=0;
 };
+using OptimizationPass=GraphPass<Graph>;
 
 class ConstantFoldingPass : public OptimizationPass {
 public:

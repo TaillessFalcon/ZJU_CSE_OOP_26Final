@@ -1,8 +1,36 @@
 # 面向算力调度的计算图构建与优化
 
+## 真机版快速入口
+
+打开 [ResNet-18 离线仪表盘](evidence/resnet18_224/report.html) 查看 16 组调度对照和 4 组基准。选择任意一行，比较预测和真机时间线。也可以查看 [Fire](evidence/fire_56/report.html)、[双分支](evidence/branch_56/report.html)、[宽分支](evidence/wide_56/report.html)、[深分支](evidence/deep_56/report.html) 和 [额外残差图](evidence/residual_56/report.html)。下载后用浏览器打开，GitHub 的源码预览不执行网页脚本。
+
+参阅 [真机版设计与结果](docs/runtime.md)、[五页汇报](课堂汇报.pptx)。双击 Scheduler.exe 仍演示七节点 TXT 项目。C++11 核心已在 Windows 重新构建，使用随仓库提供的 nlohmann/json 3.11.2（[MIT](vendor/LICENSE.nlohmann-json)）。
+
+### 离线重排与复核
+
+在项目根目录使用 PowerShell 7。以下命令复制存档到独立目录并重算，原始测量保留在 evidence。报告校验排程与实测是否对应，改动图或硬件后应重新实测。
+
+    $ErrorActionPreference = 'Stop'
+    $run = Join-Path 'runs' ('verify-' + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $run -Force | Out-Null
+    Copy-Item -Path evidence/resnet18_224/*.json -Destination $run
+    ./Scheduler.exe plan --graph "$run/graph.json" --profile "$run/profile.json" --out $run
+    if ($LASTEXITCODE) { throw '排程失败' }
+    ./Scheduler.exe report --run $run
+
+### 重新测量
+
+Python 使用已配对的 torch 2.11.0+cu130 和 torchvision 0.26.0+cu130。完整测量需要 CUDA 和已缓存的 resnet18-f37072fd.pth，程序不联网下载权重。Fire、双分支及残差样例使用固定种子初始化。可在 CPU 环境先用第一条命令验证。默认写入 runs 下的模型目录，重复命令覆盖同名运行，保留多轮数据请指定不同的 --out。
+
+    python -B runtime/run.py --models fire --cpu-only --out runs/cpu
+    python -B runtime/run.py --models fire branch wide deep residual resnet18 --out runs/new
+    python -B tests/runtime_test.py -v
+
+--prepare 仅导出图及校准表。--reuse 读取同一输出目录下已有的校准表再排程、实测。默认 batch 为 1，4 个 CPU 线程，预热 10 次，交错测量 30 轮。--size 传入正方形输入边长。扩展模型可在 runtime/models.py 的 model_for 增加构造函数及输入通道数，或直接调用 capture(model, x, label)。C++ 按算子与依赖结构导入。
+
 ## 实验入口
 
-下载仓库后可直接打开以下离线报告。重新运行新版程序前请先编译。
+以下为基础仿真与协作者的实验存档。
 
 | 想观察的问题 | 报告与说明 |
 |---|---|
@@ -14,7 +42,7 @@
 
 ## Windows 快速演示
 
-在支持 JavaScript 的浏览器中打开 `output/report.html` 即可离线查看默认实验。仓库随附的 `Scheduler.exe` 为旧版。要运行新版示例或测试，请先按[从源码编译](#从源码编译)执行 `./build.ps1`，再双击新生成的 `Scheduler.exe`。程序会读取 `examples/demo.txt`，输出四组实验，生成并打开报告。
+在支持 JavaScript 的浏览器中打开 `output/report.html` 即可离线查看默认实验。双击 `Scheduler.exe` 会读取 `examples/demo.txt`，输出四组实验，生成并打开报告。
 
 先比较「HEFT 调度」中的两条时间线，再点「联合选择」中的时延查看每个候选的排程。「QUBO 验证」保留固定拓扑顺序的枚举参照。「内存与链路」可按策略切换曲线。
 

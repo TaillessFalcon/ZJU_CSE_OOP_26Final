@@ -4,3 +4,6 @@ experiments/reference/*.json text eol=lf
 experiments/reference/*.html text eol=lf
 experiments/reference/*.zip binary
 docs/*.png binary
+evidence/**/*.json text eol=lf
+evidence/**/*.html text eol=lf
+vendor/json.hpp text eol=lf

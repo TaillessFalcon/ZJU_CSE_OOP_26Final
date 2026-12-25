@@ -88,6 +88,22 @@ void Graph::rebuild() {
     nodes_.swap(sorted);
 }
 
+Graph Graph::fromTasks(vector<Op> tasks) {
+    Graph graph;
+    set<string> names;
+    for (int i=0; i<int(tasks.size()); ++i) {
+        const Op& t=tasks[i];
+        if (!names.insert(t.out.name).second || t.memory<0 || t.out.elements<=0)
+            throw invalid_argument("Invalid task "+t.out.name);
+        for (int p:t.parents)
+            if (p<0 || p>=i) throw invalid_argument("Task order violates dependency");
+    }
+    if (tasks.empty()) throw invalid_argument("Empty task graph");
+    graph.outputs_.push_back(tasks.back().out.name);
+    graph.nodes_=move(tasks);
+    return graph;
+}
+
 Graph Graph::parse(const string& text, vector<string>& removed) {
     Graph graph;
     istringstream file(text.substr(text.compare(0,3,"\xEF\xBB\xBF")==0 ? 3 : 0));

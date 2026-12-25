@@ -1,0 +1,102 @@
+{
+ "version": 1,
+ "model": "residual",
+ "dtype": "float32",
+ "layout": "NCHW",
+ "shape": [
+  1,
+  8,
+  56,
+  56
+ ],
+ "nodes": [
+  {
+   "id": "relu",
+   "op": "ReLU",
+   "inputs": [
+    "x"
+   ],
+   "ref": "relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    8,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "conv",
+   "op": "Conv2d",
+   "inputs": [
+    "relu"
+   ],
+   "ref": "conv",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 2336,
+   "shape": [
+    1,
+    8,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "add",
+   "op": "Add",
+   "inputs": [
+    "conv",
+    "x"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    8,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add"
+   ],
+   "ref": "relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    8,
+    56,
+    56
+   ]
+  }
+ ],
+ "input": "x",
+ "output": "relu_1",
+ "graph_id": "4905b1f7ca529268d9e9"
+}

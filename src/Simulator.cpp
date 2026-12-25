@@ -146,7 +146,7 @@ Task Simulator::predict(int d, vector<Transfer>* log) const {
                 if (link!=linkFree.end()) start=max(start,link->second);
                 start=max(start,pending[src]);
             }
-            arrival=start+graph.nodes()[p].out.mb()/devices[src].bandwidthTo(devices[d]);
+            arrival=start+devices[src].transferSetup+graph.nodes()[p].out.mb()/devices[src].bandwidthTo(devices[d]);
             if (devices[d].contended) pending[src]=arrival;
             if (log) log->push_back(Transfer{p,i,start,arrival});
         }

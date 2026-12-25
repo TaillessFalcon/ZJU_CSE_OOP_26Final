@@ -9,6 +9,7 @@ struct Device {
     std::map<std::string,double> times,links;
     std::set<std::string> blocked;
     bool live=false,contended=false;
+    double transferSetup=0;
     Device(std::string n="",double s=1,int cap=1,double start=0)
         : name(n),speed(s),capacity(cap),launch(start) {}
     bool supports(const Op& op) const { return !blocked.count(op.type); }

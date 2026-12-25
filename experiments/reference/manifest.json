@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "start_utc": "2026-12-24T09:35:22.083389+00:00",
-  "finish_utc": "2026-12-24T09:35:38.471983+00:00",
-  "compiler": "g++ (tdm64-1) 4.9.2",
+  "start_utc": "2026-12-25T12:57:46.530008+00:00",
+  "finish_utc": "2026-12-25T12:58:05.355095+00:00",
+  "compiler": "g++ (x86_64-win32-sjlj-rev0, Built by MinGW-W64 project) 4.9.4",
   "flags": [
     "-std=c++11",
     "-O2",
@@ -12,17 +12,17 @@
   ],
   "sources": {
     "experiments/benchmark.cpp": "6147e751231ec72211f44769ef6474863edb32aed09a39a8e64c0c8a90b47ded",
-    "src/Graph.cpp": "ae53f779e65600c7fc08d075840afbdcf804816a3566d1fef6df8e9232eb9478",
-    "src/Simulator.cpp": "7940867a40491e1d86a404d27849d9ceb33ecfa05c389643371d9833ffe11b60",
-    "src/Scheduler.cpp": "6065bcb21190aad2c9b445717d0451ef39759c73879391edcd563eb691408702",
-    "src/Graph.h": "f2b21d6d64418199540d8834302f8818ec6a4230d7361bf71e3f88487f92a2bb",
-    "src/Simulator.h": "ffeb903a489d32be07dc3a3d62354bb73a0282e8bbd3742c67cebbca82d4d5fa",
+    "src/Graph.cpp": "2df47e71a728c805ec687fb6c7d734b6d32784e2c4281a5138f8c963e080a429",
+    "src/Simulator.cpp": "146787d43aff6ab3afe9808b3e8742ef39fa660c3e3371da240247179d18c51a",
+    "src/Scheduler.cpp": "fbd87fe2c14427a121d511d2d644254155b109d59a2114d7604e3b0b757c1087",
+    "src/Graph.h": "773083b79c2019c7df1c847ddc972ed7030c589ed99674d5cd310b402fd5beb5",
+    "src/Simulator.h": "e10b1a884fb3489f3f2dee8c1ab07a9de6fdc758a0bb1ecb701cb949a249b50a",
     "src/Scheduler.h": "98c5d991eb46f98c8fb6108ff8fafaf65fb2432d023fb6dcb813dbe775803065",
     "src/Rerank.h": "31dcebd1754db841aa82e3aab16182209472328d16249490631eea51b771aba7"
   },
   "platform": "Windows",
   "machine": "AMD64",
-  "python": "3.13.13",
+  "python": "3.13.5",
   "graph_seeds": [
     2026,
     2027,
@@ -43,7 +43,7 @@
   "raw_rows": 48816,
   "tie_tolerance_ms": 1e-08,
   "archive_sha256": {
-    "raw.csv": "916e799aea3501e221a32bab2f0d87954d44cf27d8c9709989c50427bb5c5962",
+    "raw.csv": "d9d8ae3743d1fe56d01fe378bad8b2b2a7e2ce22c81212ac13c5fc550d37f49c",
     "graphs/chain-10-2026.txt": "08084bfed7efa37332009958cfc6a45ffe96ef9972e5f0472b6f1ab35a9a2b85",
     "graphs/chain-10-2027.txt": "a463d882369d93e15ac3b038c008ac23248a71816d1c1988d146d98b90092eea",
     "graphs/chain-10-2028.txt": "b285876542aea1ce0662420ca11692f0486ac66bf69786d34f4601258291bb43",
@@ -136,8 +136,8 @@
     "graphs/residual-50-2028.txt": "8b0c780071cb65be05071dcab9a126b8d0d41d0329fa26e07299d7206bf7ed4e"
   },
   "files": {
-    "index.html": "954ad91c942c627019d1ee243ba3e90fd3dfc9fd116130b393085e45145d023f",
-    "measurements.zip": "38601822848cf1452d6c8fbb90e397d0e54cd526d534368c46d437effeca0e36",
-    "summary.csv": "731a56299df8a46063016d90e44db1570b77b6e92da40734ff630ce851d21ede"
+    "index.html": "57892f2e98c36a0a852e6074d5278482c10609119063bf4bbbb50874a5654b08",
+    "measurements.zip": "3ba357d90b1492587c222fbbe9daae37d43ecf53d46f01742b0279a988ce1ce5",
+    "summary.csv": "38827bb31574669fcb4b9f2e9e634714f35a60c8fff5405b32c4db226147116b"
   }
 }

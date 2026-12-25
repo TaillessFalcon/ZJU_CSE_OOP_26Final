@@ -145,10 +145,13 @@ vector<Run> experiment(const vector<Stage>& stages,const Devices& devices) {
 }
 }
 
+int runtimeCommand(int argc,wchar_t** argv);
 int wmain(int argc,wchar_t** argv) {
     SetConsoleOutputCP(CP_UTF8);
     bool demo=argc==1;
     try {
+        if (argc>1 && (wstring(argv[1])==L"plan" || wstring(argv[1])==L"report"))
+            return runtimeCommand(argc,argv);
         const wstring root=executableFolder();
         wstring input;
         bool configured=false;

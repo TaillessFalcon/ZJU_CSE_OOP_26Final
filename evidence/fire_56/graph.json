@@ -1,0 +1,192 @@
+{
+ "version": 1,
+ "model": "fire",
+ "dtype": "float32",
+ "layout": "NCHW",
+ "shape": [
+  1,
+  64,
+  56,
+  56
+ ],
+ "nodes": [
+  {
+   "id": "squeeze",
+   "op": "Conv2d",
+   "inputs": [
+    "x"
+   ],
+   "ref": "squeeze",
+   "attrs": {
+    "kernel": [
+     1,
+     1
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     0,
+     0
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 4160,
+   "shape": [
+    1,
+    16,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "squeeze_activation",
+   "op": "ReLU",
+   "inputs": [
+    "squeeze"
+   ],
+   "ref": "squeeze_activation",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    16,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "expand1x1",
+   "op": "Conv2d",
+   "inputs": [
+    "squeeze_activation"
+   ],
+   "ref": "expand1x1",
+   "attrs": {
+    "kernel": [
+     1,
+     1
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     0,
+     0
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 4352,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "expand1x1_activation",
+   "op": "ReLU",
+   "inputs": [
+    "expand1x1"
+   ],
+   "ref": "expand1x1_activation",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "expand3x3",
+   "op": "Conv2d",
+   "inputs": [
+    "squeeze_activation"
+   ],
+   "ref": "expand3x3",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 37120,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "expand3x3_activation",
+   "op": "ReLU",
+   "inputs": [
+    "expand3x3"
+   ],
+   "ref": "expand3x3_activation",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "cat",
+   "op": "Concat",
+   "inputs": [
+    "expand1x1_activation",
+    "expand3x3_activation"
+   ],
+   "ref": "",
+   "attrs": {
+    "dim": 1
+   },
+   "weight": 0,
+   "shape": [
+    1,
+    128,
+    56,
+    56
+   ]
+  }
+ ],
+ "input": "x",
+ "output": "cat",
+ "graph_id": "77c5e8d3574f9bab0ae0"
+}

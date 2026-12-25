@@ -1,0 +1,248 @@
+{
+ "version": 1,
+ "model": "branch",
+ "dtype": "float32",
+ "layout": "NCHW",
+ "shape": [
+  1,
+  8,
+  56,
+  56
+ ],
+ "nodes": [
+  {
+   "id": "left_0",
+   "op": "Conv2d",
+   "inputs": [
+    "x"
+   ],
+   "ref": "left.0",
+   "attrs": {
+    "kernel": [
+     1,
+     1
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     0,
+     0
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 576,
+   "shape": [
+    1,
+    16,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "left_1",
+   "op": "ReLU",
+   "inputs": [
+    "left_0"
+   ],
+   "ref": "left.1",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    16,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "right_0",
+   "op": "Conv2d",
+   "inputs": [
+    "x"
+   ],
+   "ref": "right.0",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 9344,
+   "shape": [
+    1,
+    32,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "right_1",
+   "op": "ReLU",
+   "inputs": [
+    "right_0"
+   ],
+   "ref": "right.1",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    32,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "right_2",
+   "op": "Conv2d",
+   "inputs": [
+    "right_1"
+   ],
+   "ref": "right.2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 36992,
+   "shape": [
+    1,
+    32,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "right_3",
+   "op": "Conv2d",
+   "inputs": [
+    "right_2"
+   ],
+   "ref": "right.3",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 36992,
+   "shape": [
+    1,
+    32,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "right_4",
+   "op": "Conv2d",
+   "inputs": [
+    "right_3"
+   ],
+   "ref": "right.4",
+   "attrs": {
+    "kernel": [
+     1,
+     1
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     0,
+     0
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": true,
+    "padding_mode": "zeros"
+   },
+   "weight": 2112,
+   "shape": [
+    1,
+    16,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "cat",
+   "op": "Concat",
+   "inputs": [
+    "left_1",
+    "right_4"
+   ],
+   "ref": "",
+   "attrs": {
+    "dim": 1
+   },
+   "weight": 0,
+   "shape": [
+    1,
+    32,
+    56,
+    56
+   ]
+  }
+ ],
+ "input": "x",
+ "output": "cat",
+ "graph_id": "ce9ccb4939dcb9166a4f"
+}

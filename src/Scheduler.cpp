@@ -21,15 +21,19 @@ vector<double> CriticalPathFirst::scores(const Graph& graph,const Devices& devic
     const vector<Op>& ops=graph.nodes();
     const vector<double> cost=LongestTaskFirst().scores(graph,devices);
     vector<double> rank(ops.size());
-    double perMB=0;
+    double perMB=0,setup=0;
     for (const Device& a:devices) for (const Device& b:devices)
-        if (a.name!=b.name) perMB+=1/a.bandwidthTo(b);
+        if (a.name!=b.name) {
+            perMB+=1/a.bandwidthTo(b);
+            setup+=a.transferSetup;
+        }
     if (devices.size()>1) perMB/=double(devices.size())*(devices.size()-1);
     // 逆拓扑传播。每个父节点只记录最长的后续路径。
     for (int i=int(ops.size())-1;i>=0;--i) {
         rank[i]+=cost[i];
         for (int p:ops[i].parents) {
             double delay=ops[p].out.mb()*perMB;
+            if (devices.size()>1) delay+=setup/(devices.size()*(devices.size()-1));
             rank[p]=max(rank[p],delay+rank[i]);
         }
     }

@@ -6,3 +6,6 @@
 /resources.exe
 /compare-*.exe
 __pycache__/
+/runs/
+/.build/
+/GraphLab-Hetero.zip

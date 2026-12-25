@@ -1,0 +1,1632 @@
+{
+ "version": 1,
+ "model": "resnet18",
+ "dtype": "float32",
+ "layout": "NCHW",
+ "shape": [
+  1,
+  3,
+  224,
+  224
+ ],
+ "nodes": [
+  {
+   "id": "conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "x"
+   ],
+   "ref": "conv1",
+   "attrs": {
+    "kernel": [
+     7,
+     7
+    ],
+    "stride": [
+     2,
+     2
+    ],
+    "padding": [
+     3,
+     3
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 37632,
+   "shape": [
+    1,
+    64,
+    112,
+    112
+   ]
+  },
+  {
+   "id": "bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "conv1"
+   ],
+   "ref": "bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 1032,
+   "shape": [
+    1,
+    64,
+    112,
+    112
+   ]
+  },
+  {
+   "id": "relu",
+   "op": "ReLU",
+   "inputs": [
+    "bn1"
+   ],
+   "ref": "relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    112,
+    112
+   ]
+  },
+  {
+   "id": "maxpool",
+   "op": "MaxPool2d",
+   "inputs": [
+    "relu"
+   ],
+   "ref": "maxpool",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     2,
+     2
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ]
+   },
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_0_conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "maxpool"
+   ],
+   "ref": "layer1.0.conv1",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 147456,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_0_bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer1_0_conv1"
+   ],
+   "ref": "layer1.0.bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 1032,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_0_relu",
+   "op": "ReLU",
+   "inputs": [
+    "layer1_0_bn1"
+   ],
+   "ref": "layer1.0.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_0_conv2",
+   "op": "Conv2d",
+   "inputs": [
+    "layer1_0_relu"
+   ],
+   "ref": "layer1.0.conv2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 147456,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_0_bn2",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer1_0_conv2"
+   ],
+   "ref": "layer1.0.bn2",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 1032,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "add",
+   "op": "Add",
+   "inputs": [
+    "layer1_0_bn2",
+    "maxpool"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_0_relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add"
+   ],
+   "ref": "layer1.0.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_1_conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "layer1_0_relu_1"
+   ],
+   "ref": "layer1.1.conv1",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 147456,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_1_bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer1_1_conv1"
+   ],
+   "ref": "layer1.1.bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 1032,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_1_relu",
+   "op": "ReLU",
+   "inputs": [
+    "layer1_1_bn1"
+   ],
+   "ref": "layer1.1.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_1_conv2",
+   "op": "Conv2d",
+   "inputs": [
+    "layer1_1_relu"
+   ],
+   "ref": "layer1.1.conv2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 147456,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_1_bn2",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer1_1_conv2"
+   ],
+   "ref": "layer1.1.bn2",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 1032,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "add_1",
+   "op": "Add",
+   "inputs": [
+    "layer1_1_bn2",
+    "layer1_0_relu_1"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer1_1_relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add_1"
+   ],
+   "ref": "layer1.1.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    64,
+    56,
+    56
+   ]
+  },
+  {
+   "id": "layer2_0_conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "layer1_1_relu_1"
+   ],
+   "ref": "layer2.0.conv1",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     2,
+     2
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 294912,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_0_bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer2_0_conv1"
+   ],
+   "ref": "layer2.0.bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 2056,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_0_relu",
+   "op": "ReLU",
+   "inputs": [
+    "layer2_0_bn1"
+   ],
+   "ref": "layer2.0.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_0_conv2",
+   "op": "Conv2d",
+   "inputs": [
+    "layer2_0_relu"
+   ],
+   "ref": "layer2.0.conv2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 589824,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_0_bn2",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer2_0_conv2"
+   ],
+   "ref": "layer2.0.bn2",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 2056,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_0_downsample_0",
+   "op": "Conv2d",
+   "inputs": [
+    "layer1_1_relu_1"
+   ],
+   "ref": "layer2.0.downsample.0",
+   "attrs": {
+    "kernel": [
+     1,
+     1
+    ],
+    "stride": [
+     2,
+     2
+    ],
+    "padding": [
+     0,
+     0
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 32768,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_0_downsample_1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer2_0_downsample_0"
+   ],
+   "ref": "layer2.0.downsample.1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 2056,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "add_2",
+   "op": "Add",
+   "inputs": [
+    "layer2_0_bn2",
+    "layer2_0_downsample_1"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_0_relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add_2"
+   ],
+   "ref": "layer2.0.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_1_conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "layer2_0_relu_1"
+   ],
+   "ref": "layer2.1.conv1",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 589824,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_1_bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer2_1_conv1"
+   ],
+   "ref": "layer2.1.bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 2056,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_1_relu",
+   "op": "ReLU",
+   "inputs": [
+    "layer2_1_bn1"
+   ],
+   "ref": "layer2.1.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_1_conv2",
+   "op": "Conv2d",
+   "inputs": [
+    "layer2_1_relu"
+   ],
+   "ref": "layer2.1.conv2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 589824,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_1_bn2",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer2_1_conv2"
+   ],
+   "ref": "layer2.1.bn2",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 2056,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "add_3",
+   "op": "Add",
+   "inputs": [
+    "layer2_1_bn2",
+    "layer2_0_relu_1"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer2_1_relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add_3"
+   ],
+   "ref": "layer2.1.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    128,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "layer3_0_conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "layer2_1_relu_1"
+   ],
+   "ref": "layer3.0.conv1",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     2,
+     2
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 1179648,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_0_bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer3_0_conv1"
+   ],
+   "ref": "layer3.0.bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 4104,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_0_relu",
+   "op": "ReLU",
+   "inputs": [
+    "layer3_0_bn1"
+   ],
+   "ref": "layer3.0.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_0_conv2",
+   "op": "Conv2d",
+   "inputs": [
+    "layer3_0_relu"
+   ],
+   "ref": "layer3.0.conv2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 2359296,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_0_bn2",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer3_0_conv2"
+   ],
+   "ref": "layer3.0.bn2",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 4104,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_0_downsample_0",
+   "op": "Conv2d",
+   "inputs": [
+    "layer2_1_relu_1"
+   ],
+   "ref": "layer3.0.downsample.0",
+   "attrs": {
+    "kernel": [
+     1,
+     1
+    ],
+    "stride": [
+     2,
+     2
+    ],
+    "padding": [
+     0,
+     0
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 131072,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_0_downsample_1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer3_0_downsample_0"
+   ],
+   "ref": "layer3.0.downsample.1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 4104,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "add_4",
+   "op": "Add",
+   "inputs": [
+    "layer3_0_bn2",
+    "layer3_0_downsample_1"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_0_relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add_4"
+   ],
+   "ref": "layer3.0.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_1_conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "layer3_0_relu_1"
+   ],
+   "ref": "layer3.1.conv1",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 2359296,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_1_bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer3_1_conv1"
+   ],
+   "ref": "layer3.1.bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 4104,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_1_relu",
+   "op": "ReLU",
+   "inputs": [
+    "layer3_1_bn1"
+   ],
+   "ref": "layer3.1.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_1_conv2",
+   "op": "Conv2d",
+   "inputs": [
+    "layer3_1_relu"
+   ],
+   "ref": "layer3.1.conv2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 2359296,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_1_bn2",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer3_1_conv2"
+   ],
+   "ref": "layer3.1.bn2",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 4104,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "add_5",
+   "op": "Add",
+   "inputs": [
+    "layer3_1_bn2",
+    "layer3_0_relu_1"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer3_1_relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add_5"
+   ],
+   "ref": "layer3.1.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    256,
+    14,
+    14
+   ]
+  },
+  {
+   "id": "layer4_0_conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "layer3_1_relu_1"
+   ],
+   "ref": "layer4.0.conv1",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     2,
+     2
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 4718592,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_0_bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer4_0_conv1"
+   ],
+   "ref": "layer4.0.bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 8200,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_0_relu",
+   "op": "ReLU",
+   "inputs": [
+    "layer4_0_bn1"
+   ],
+   "ref": "layer4.0.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_0_conv2",
+   "op": "Conv2d",
+   "inputs": [
+    "layer4_0_relu"
+   ],
+   "ref": "layer4.0.conv2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 9437184,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_0_bn2",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer4_0_conv2"
+   ],
+   "ref": "layer4.0.bn2",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 8200,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_0_downsample_0",
+   "op": "Conv2d",
+   "inputs": [
+    "layer3_1_relu_1"
+   ],
+   "ref": "layer4.0.downsample.0",
+   "attrs": {
+    "kernel": [
+     1,
+     1
+    ],
+    "stride": [
+     2,
+     2
+    ],
+    "padding": [
+     0,
+     0
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 524288,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_0_downsample_1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer4_0_downsample_0"
+   ],
+   "ref": "layer4.0.downsample.1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 8200,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "add_6",
+   "op": "Add",
+   "inputs": [
+    "layer4_0_bn2",
+    "layer4_0_downsample_1"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_0_relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add_6"
+   ],
+   "ref": "layer4.0.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_1_conv1",
+   "op": "Conv2d",
+   "inputs": [
+    "layer4_0_relu_1"
+   ],
+   "ref": "layer4.1.conv1",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 9437184,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_1_bn1",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer4_1_conv1"
+   ],
+   "ref": "layer4.1.bn1",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 8200,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_1_relu",
+   "op": "ReLU",
+   "inputs": [
+    "layer4_1_bn1"
+   ],
+   "ref": "layer4.1.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_1_conv2",
+   "op": "Conv2d",
+   "inputs": [
+    "layer4_1_relu"
+   ],
+   "ref": "layer4.1.conv2",
+   "attrs": {
+    "kernel": [
+     3,
+     3
+    ],
+    "stride": [
+     1,
+     1
+    ],
+    "padding": [
+     1,
+     1
+    ],
+    "dilation": [
+     1,
+     1
+    ],
+    "groups": 1,
+    "bias": false,
+    "padding_mode": "zeros"
+   },
+   "weight": 9437184,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_1_bn2",
+   "op": "BatchNorm2d",
+   "inputs": [
+    "layer4_1_conv2"
+   ],
+   "ref": "layer4.1.bn2",
+   "attrs": {
+    "foldable": true,
+    "eps": 1e-05,
+    "affine": true
+   },
+   "weight": 8200,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "add_7",
+   "op": "Add",
+   "inputs": [
+    "layer4_1_bn2",
+    "layer4_0_relu_1"
+   ],
+   "ref": "",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "layer4_1_relu_1",
+   "op": "ReLU",
+   "inputs": [
+    "add_7"
+   ],
+   "ref": "layer4.1.relu",
+   "attrs": {},
+   "weight": 0,
+   "shape": [
+    1,
+    512,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "avgpool",
+   "op": "AdaptiveAvgPool2d",
+   "inputs": [
+    "layer4_1_relu_1"
+   ],
+   "ref": "avgpool",
+   "attrs": {
+    "size": [
+     1,
+     1
+    ]
+   },
+   "weight": 0,
+   "shape": [
+    1,
+    512,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "flatten",
+   "op": "Flatten",
+   "inputs": [
+    "avgpool"
+   ],
+   "ref": "",
+   "attrs": {
+    "start": 1,
+    "end": -1
+   },
+   "weight": 0,
+   "shape": [
+    1,
+    512
+   ]
+  },
+  {
+   "id": "fc",
+   "op": "Linear",
+   "inputs": [
+    "flatten"
+   ],
+   "ref": "fc",
+   "attrs": {
+    "bias": true
+   },
+   "weight": 2052000,
+   "shape": [
+    1,
+    1000
+   ]
+  }
+ ],
+ "input": "x",
+ "output": "fc",
+ "graph_id": "7ceb0e51342680a4c34e"
+}
