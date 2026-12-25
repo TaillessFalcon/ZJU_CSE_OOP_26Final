@@ -2,9 +2,11 @@
 
 ## 真机版快速入口
 
+课堂讲解从 [五页汇报与逐页讲稿](课堂汇报.pptx) 开始。查阅 [三页实验汇总](analysis/实验数据汇总.pdf) 可对照 ResNet-18 的 20 组时延、传输开销和跨模型结果。[论文插图与数据表](analysis/README.md) 提供四幅图、六份 CSV 和复算步骤。
+
 打开 [ResNet-18 离线仪表盘](evidence/resnet18_224/report.html) 查看 16 组调度对照和 4 组基准。选择任意一行，比较预测和真机时间线。也可以查看 [Fire](evidence/fire_56/report.html)、[双分支](evidence/branch_56/report.html)、[宽分支](evidence/wide_56/report.html)、[深分支](evidence/deep_56/report.html) 和 [额外残差图](evidence/residual_56/report.html)。下载后用浏览器打开，GitHub 的源码预览不执行网页脚本。
 
-参阅 [真机版设计与结果](docs/runtime.md)、[五页汇报](课堂汇报.pptx)。双击 Scheduler.exe 仍演示七节点 TXT 项目。C++11 核心已在 Windows 重新构建，使用随仓库提供的 nlohmann/json 3.11.2（[MIT](vendor/LICENSE.nlohmann-json)）。
+架构和测量方法详见 [真机版设计与结果](docs/runtime.md)。双击 Scheduler.exe 可演示七节点 TXT 项目。C++11 核心已在 Windows 重新构建，使用随仓库提供的 nlohmann/json 3.11.2（[MIT](vendor/LICENSE.nlohmann-json)）。
 
 ### 离线重排与复核
 

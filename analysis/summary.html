@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<title>GraphLab 异构调度实验汇总</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#112f43;background:#e5edf0;font:11pt/1.62 "Microsoft YaHei",sans-serif; font-variant-numeric:tabular-nums}
+section{width:210mm;min-height:297mm;margin:8mm auto;padding:14mm 16mm 20mm;position:relative;background:white;break-after:page}
+section:last-child{break-after:auto}header,footer{display:flex;justify-content:space-between;color:#426073;font-size:9.4pt}
+header{border-bottom:1px solid #a6bac5;padding-bottom:7px}footer{position:absolute;bottom:10mm;left:16mm;right:16mm;padding-top:7px;border-top:1px solid #a6bac5}
+h1{font-size:19.5pt;line-height:1.32;margin:17px 0 10px}h2{font-size:13pt;color:#007566;margin:17px 0 6px}p{margin:6px 0 10px}
+figure{margin:18px 0 14px}figure img{width:100%;display:block}figcaption{font-size:9.7pt;color:#415f70;margin:7px 0 8px}
+.grid{display:grid;grid-template-columns:1.109fr 1fr;gap:13px}b{color:#006d60}
+table{width:100%;border-collapse:collapse;font-size:10pt;margin:12px 0}td,th{text-align:right;border-bottom:1px solid #d9e3e6;padding:6px 9px}
+th:first-child,td:first-child{text-align:left}th{background:#173b4e;color:white}tr:nth-child(odd) td{background:#f0f6f5}
+a{color:inherit;text-decoration-color:#a3b9bc}small{font-size:9.4pt;color:#426073}
+@media print{body{background:white}section{margin:0}*{print-color-adjust:exact}a{text-decoration:none}}
+</style>
+<section>
+<header><span>GraphLab　异构调度实验汇总</span><span>01　初始效果与预测偏差</span></header>
+<h1>折叠后纯 GPU 用时最短，模型却预测分组 HEFT 更快</h1>
+<p>ResNet-18 在 224 × 224 输入上完成 20 组对照。折叠把 20 层批归一化参数并入卷积，实际调用从 69 次减至 49 次。纯 GPU 的中位时延从 11.19 ms 降至 <b>8.45 ms</b>，降幅为 24.4%。</p>
+<figure><div class="grid"><img src="figures/01_latency.svg" alt="图 1 折叠前后五类方案时延"><img src="figures/02_reversal.svg" alt="图 2 预测与真机排序反转"></div>
+<figcaption><b>图 1（左）</b>　点为同步传输下 30 轮的中位数，横线为中位数的 95% 自助法置信区间。纯 CPU 见下表。<b>图 2（右）</b>　对相同的折叠图和同步模式，模型预测分组 HEFT 快 0.43 ms，实测纯 GPU 快 4.00 ms。差值按原始精度计算。</figcaption></figure>
+<h2>不同图版本与传输模式下的中位时延（ms）</h2>
+<table><tr><th>执行方式</th><th>原图同步</th><th>原图独立流</th><th>折叠同步</th><th>折叠独立流</th></tr>
+<tr><td>纯 CPU</td><td>52.30</td><td>—</td><td>48.04</td><td>—</td></tr>
+<tr><td>纯 GPU</td><td>11.19</td><td>—</td><td><b>8.45</b></td><td>—</td></tr>
+<tr><td>逐算子 EFT</td><td>18.85</td><td>18.80</td><td>16.42</td><td>16.06</td></tr>
+<tr><td>逐算子 HEFT</td><td>18.22</td><td>18.37</td><td>15.42</td><td>15.04</td></tr>
+<tr><td>分组 EFT</td><td>13.90</td><td>14.04</td><td>13.26</td><td>12.75</td></tr>
+<tr><td>分组 HEFT</td><td>14.36</td><td>14.14</td><td>12.46</td><td>12.59</td></tr></table>
+<small>单设备仅测同步模式。分组 EFT 和 HEFT 在每个版本上各自产生了相同的设备调用队列，重复计时的波动不能归因于算法。两种图分组后均为 40 个任务。</small>
+<h2>实验条件</h2>
+<p>Core Ultra 9 275HX 与 RTX 5060 Laptop GPU，PyTorch 2.11.0+cu130，Silent 电源计划。批量 1、FP32、4 个 CPU 线程。权重预先驻留，输入从 CPU 出发，输出回到 CPU。预热 10 次后随机交错测量 30 轮，不计校准、求解和报告生成。</p>
+<footer><span>来自 ResNet-18 独立验证集，校准输入为 192 和 256 像素</span><span>1 / 3</span></footer>
+</section>
+<section>
+<header><span>GraphLab　异构调度实验汇总</span><span>02　传输与执行开销</span></header>
+<h1>分组减少了拷贝，仍需在设备之间往返</h1>
+<p>折叠后逐算子 HEFT 的 49 个调用分成 40 个任务，同步模式下时延从 15.42 ms 降至 12.46 ms。与纯 GPU 相比，分组 HEFT 仍多搬运 <b>4.31 MB</b>，多拷贝 <b>13 次</b>。</p>
+<figure><img src="figures/03_transfer.svg" alt="图 3 传输量和独立传输流的配对时差">
+<figcaption><b>图 3</b>　左图统计一次推理中的跨设备拷贝，1 MB 等于 1,000,000 字节。右图在同一排程内按轮相减，点为 30 个时差的中位数，横线为 95% 自助法置信区间。正值表示独立流更快，八组区间均包含零。</figcaption></figure>
+<h2>模型在哪些环节低估了耗时？</h2>
+<table><tr><th>折叠图，同步模式</th><th>模型预测</th><th>实测中位数</th><th>绝对误差</th><th>相对误差</th></tr>
+<tr><td>纯 GPU</td><td>6.11 ms</td><td>8.45 ms</td><td>2.34 ms</td><td>27.7%</td></tr>
+<tr><td>逐算子 HEFT</td><td>5.78 ms</td><td>15.42 ms</td><td>9.63 ms</td><td>62.5%</td></tr>
+<tr><td>分组 HEFT</td><td>5.68 ms</td><td>12.46 ms</td><td>6.78 ms</td><td>54.4%</td></tr></table>
+<p>用 192 和 256 像素的输入校准，先冻结预测，再测 224 像素输入。80 项算子与设备规格中，76 项需要插值，平均绝对百分比误差为 19.50%。单算子预测没有独立刻画主机提交、缓冲区准备和线程等待。当前对照不能把 4.00 ms 差异全部归因于传输。</p>
+<h2>独立传输流能否隐藏通信？</h2>
+<p>另取普通、加宽和加深三张双分支图，固定 CPU 与 GPU 的分配，每种模式各采集一次 GPU 轨迹。六份轨迹的内核与拷贝交叠均为 0 ms。数据反映这些采样时刻的执行状态，ResNet-18 的判断依据是上图的配对计时。</p>
+<small>图 1 使用 10,000 次自助重采样。图 3 沿用存档中的 2,000 次配对重采样，随机种子为 2026。区间描述本机重复测量的波动，不代表跨硬件或跨模型的总体差异。</small>
+<footer><span>原始记录与复核结果见 hardware.csv、paired.csv 和 gpu_activity.csv</span><span>2 / 3</span></footer>
+</section>
+<section>
+<header><span>GraphLab　异构调度实验汇总</span><span>03　结论的适用范围</span></header>
+<h1>先看图结构，再用单设备基准检验实际收益</h1>
+<p>常规仿真中，HEFT 相对 EFT 在 1,194 组配置中更快，761 组持平，61 组更慢。并行分支的 336 组配置中有 314 组更快。长链和残差连接各有 336 组，全部持平。</p>
+<figure><img src="figures/04_scope.svg" alt="图 4 合成仿真和真机跨模型比较">
+<figcaption><b>图 4</b>　左图对比相同配置下两种策略的仿真时延，数字标注较宽区段的配置数。右图固定原图、分组 HEFT 和同步传输，以每张图上较快的单设备为基准。比值大于 1 才表示分组方案更快。两图的基准不同。</figcaption></figure>
+<h2>真机对照覆盖六张静态图</h2>
+<table><tr><th>模型</th><th>单设备基准</th><th>单设备（ms）</th><th>分组 HEFT（ms）</th><th>比值</th></tr>
+<tr><td>Fire</td><td>GPU</td><td>1.387</td><td>1.753</td><td>0.79</td></tr>
+<tr><td>双分支</td><td>GPU</td><td>1.628</td><td>2.336</td><td>0.70</td></tr>
+<tr><td>加宽分支</td><td>GPU</td><td>1.837</td><td>2.561</td><td>0.72</td></tr>
+<tr><td>加深分支</td><td>GPU</td><td>2.481</td><td>3.289</td><td>0.75</td></tr>
+<tr><td>残差块</td><td>CPU</td><td>0.390</td><td>0.399</td><td>0.98</td></tr>
+<tr><td>ResNet-18</td><td>GPU</td><td>11.186</td><td>14.365</td><td>0.78</td></tr></table>
+<p>整套真机实验共 76 组、2,280 次正式测量，输出均通过容差检查。残差块的分组方案也只用了 CPU。建议把纯 CPU 和纯 GPU 保留为候选，按端到端耗时决定是否跨设备。</p>
+<small>常规仿真复用 72 份输入，各有 28 个硬件配置。另有 18 组五节点小图做精确验证，HEFT 有 13 组达到最优，EFT 有 12 组。合计 2,034 组配置，每组八种策略各运行三次，共 48,816 行记录。</small>
+<footer><span>数据来自 experiments/reference 与 evidence 目录下的冻结记录</span><span>3 / 3</span></footer>
+</section></html>

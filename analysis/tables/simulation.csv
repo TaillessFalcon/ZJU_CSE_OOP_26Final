@@ -1,0 +1,7 @@
+﻿family,heft_faster,tie,heft_slower,configs
+fork,314,21,1,336
+random,312,21,3,336
+network,300,18,18,336
+diamond,268,29,39,336
+residual,0,336,0,336
+chain,0,336,0,336

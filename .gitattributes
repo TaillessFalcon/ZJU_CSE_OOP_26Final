@@ -7,3 +7,7 @@ docs/*.png binary
 evidence/**/*.json text eol=lf
 evidence/**/*.html text eol=lf
 vendor/json.hpp text eol=lf
+analysis/tables/*.csv text eol=lf
+analysis/figures/*.svg text eol=lf
+analysis/figures/*.pdf binary
+analysis/figures/*.png binary

@@ -1,0 +1,7 @@
+﻿model,mode,kernels,copies,observed_overlap_ms
+branch_56,sync,10,3,0
+branch_56,overlap,10,3,0
+wide_56,sync,10,3,0
+wide_56,overlap,10,3,0
+deep_56,sync,18,3,0
+deep_56,overlap,18,3,0

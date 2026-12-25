@@ -9,3 +9,5 @@ __pycache__/
 /runs/
 /.build/
 /GraphLab-Hetero.zip
+/analysis/figures/*.preview.png
+/GraphLab-Figures.zip
