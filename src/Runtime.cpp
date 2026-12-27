@@ -1,6 +1,8 @@
 #define NOMINMAX
 #include <windows.h>
 #include "CostModel.h"
+#include "Scheduler.h"
+#include <limits>
 #include <chrono>
 #include <cstdio>
 #include <iostream>
@@ -54,7 +56,7 @@ public:
                     check(ready>=0,"Dependency order error");
                     start=max(start,ready);
                 }
-                duration=tasks.devices.at(d).duration(ops[i]);
+                duration=tasks.devices().at(d).duration(ops[i]);
                 ends[i]=start+duration;
             } else {
                 check(ends[p]>=0,"Copy before producer");
@@ -69,15 +71,15 @@ public:
     }
     Json exportPlan(const Plan& p,string label,string variant,bool grouped,double search) const {
         check(p.error.empty(),p.error);
-        Result r=p.replay(graph,tasks.devices);
-        vector<long long> bytes(tasks.devices.size(),0);
+        Result r=p.replay(graph,tasks.devices());
+        vector<long long> bytes(tasks.devices().size(),0);
         vector<set<string>> refs(bytes.size());
         map<string,int> device;
         long long traffic=0;
         for (size_t i=0;i<r.tasks.size();++i) {
-            for (const auto& id:tasks.members.at(i)) device[id.get<string>()]=r.tasks[i].device;
+            for (const auto& id:tasks.members().at(i)) device[id.get<string>()]=r.tasks[i].device;
         }
-        bytes[0]+=ir.source.bytes();
+        bytes[0]+=ir.source().bytes();
         for (const OpNode& n:ir.nodes()) {
             int d=device.at(n.id);
             bytes[d]+=n.out.bytes();
@@ -91,7 +93,7 @@ public:
             if (r.tasks[t.to].device==1) bytes[1]+=size;
         }
         for (size_t d=0;d<bytes.size();++d)
-            check(bytes[d]<=1000000LL*tasks.devices[d].capacity,"Static reservation exceeds budget");
+            check(bytes[d]<=1000000LL*tasks.devices()[d].capacity,"Static reservation exceeds budget");
         Json queues=Json::array();
         for (size_t d=0;d<bytes.size();++d) {
             vector<int> q;
@@ -101,7 +103,7 @@ public:
         }
         return {{"policy",label},{"variant",variant},{"grouped",grouped},
             {"id",variant+(grouped?"-group-":"-op-")+label},{"allocation",p.allocation},
-            {"members",tasks.members},{"queues",queues},{"reserved",bytes},{"traffic",traffic},
+            {"members",tasks.members()},{"queues",queues},{"reserved",bytes},{"traffic",traffic},
             {"solve_ms",search},{"overlap",timeline(r,true)},{"sync",timeline(r,false)}};
     }
 };
@@ -141,13 +143,13 @@ static Json makePlans(const Json& g,const Json& profile) {
             if (!n.folded.empty()) rewrites[n.id]=n.folded;
         }
         auto& v=out["variants"][key];
-        v={{"folds",rewrites},{"inputs",inputs},{"output",ir.output},{"changes",changes}};
+        v={{"folds",rewrites},{"inputs",inputs},{"output",ir.output()},{"changes",changes}};
         for (bool group:{false,true}) {
             TaskGraph tasks(ir,model,group);
             Graph graph=tasks.build();
-            const auto& devices=tasks.devices;
+            const auto& devices=tasks.devices();
             PlanExporter exporter(ir,tasks,graph,model);
-            v["costs"]=tasks.estimates;
+            v["costs"]=tasks.estimates();
             if (!group) {
                 for (int d=0;d<int(devices.size());++d) {
                     Plan p;

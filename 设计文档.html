@@ -108,44 +108,138 @@ OUTPUT y</pre>
 </table>
 <p>事件按 [消费者任务、来源任务、设备、开始、结束] 保存。来源为 −1 时表示计算，其他值表示拷贝。时间单位为毫秒。任务 0 和最后一个任务是 CPU 输入输出边界，不计为算子。验证器拒绝悬空引用、错误依赖、重复任务和不匹配的设备队列。JSON 不包含权重、中间张量或可以执行的 Python 代码。</p><h3>复现真机实验</h3><pre>python -B runtime/run.py --models fire resnet18
 python -B tests/runtime_test.py -v</pre><p>硬件和权重要求见 README.md。evidence 保存六个模型的校准表、排程、实测记录和报告。无需登录或联网即可打开 report.html。</p><footer>GraphLab　真机实验<span>05 / 08</span></footer></section>
-<section class="real"><header>面向对象程序设计<span>真实异构计算与验证</span></header><h1>C++ 如何组织图与算法</h1><table>
-<thead>
-<tr>
-<th>类型</th>
-<th>核心职责</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>TensorGraph、OpNode、TensorDesc</td>
-<td>按值保存调用和张量规格。调用 ID 独立于模块名，依赖列表保留输入顺序</td>
-</tr>
-<tr>
-<td>OpRule 及派生类</td>
-<td>在校验时检查拼接轴、卷积通道及形状。工作量按算子行为多态计算</td>
-</tr>
-<tr>
-<td>GraphPass</td>
-<td>模板基类分别约束标量图和张量图。ConvBnFoldPass 仅改写可安全折叠的推理分支</td>
-</tr>
-<tr>
-<td>TaskGraph</td>
-<td>把分组映射到既有 Graph。每个任务保留所有原始调用，输入和输出固定在 CPU</td>
-</tr>
-<tr>
-<td>CalibratedCostModel</td>
-<td>按设备和算子规格查表或插值。把耗时送入 Device，让排序和设备选择共用同一套估计</td>
-</tr>
-<tr>
-<td>GreedyScheduler</td>
-<td>组合任务优先级与设备选择策略。EFT 按拓扑顺序，HEFT 按向上优先级并在空档中插入任务</td>
-</tr>
-<tr>
-<td>Simulator、PlanExporter</td>
-<td>静态容量检查、日程回放和跨设备拷贝。导出插空后的实际设备顺序，避免用安排次序代替执行次序</td>
-</tr>
-</tbody>
-</table>
+<style>
+.core h1{margin:16px 0 10px}
+.core h3{margin:12px 0 5px}
+.core p{font-size:10.8pt;line-height:1.56}
+.classes{display:block;width:100%;font:600 13.5px "Microsoft YaHei",sans-serif;text-anchor:middle;fill:#183e52}
+.classes rect{fill:#f3f7f9;stroke:#9fb9c7}
+.classes .base rect{fill:#20485c;stroke:#20485c}
+.classes .info{font-size:12.8px;font-weight:400;fill:#405e70}
+.classes .base text{fill:white}
+.classes .edge{stroke:#20485c;stroke-width:1.5;fill:none;marker-end:url(#base)}
+.classes .uses{stroke:#087568;stroke-dasharray:4 3;marker-end:url(#arrow)}
+.classes .owns{marker-start:url(#diamond);marker-end:none}
+.classes .label{font-size:12px;font-weight:400;fill:#07665b}
+.classes .legend{font-size:13px;font-weight:400;text-anchor:start}
+</style>
+<section class="real core"><header>面向对象程序设计<span>真实异构计算与验证</span></header>
+<h1>C++ 核心类图</h1>
+<svg class="classes" viewBox="0 0 650 382" role="img" aria-labelledby="class-title class-desc">
+  <title id="class-title">从张量图到排程回放</title>
+  <desc id="class-desc">TaskGraph 读取 TensorGraph 和校准模型，生成 Graph。GreedyScheduler 继承 Scheduler，持有两类策略，调用 Simulator 试算。三角指向基类，菱形标在持有者一端。</desc>
+  <defs>
+    <marker id="base" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="12" refX="12" refY="6" orient="auto">
+      <path d="M1 1L12 6 1 11Z" fill="white" stroke="#20485c" stroke-width="1.3"/>
+    </marker>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M1 1L9 6 1 11" stroke="#087568" fill="none" stroke-width="1.5"/>
+    </marker>
+    <marker id="diamond" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="12" refX="0" refY="6" orient="auto">
+      <path d="M0 6L7 1 14 6 7 11Z" fill="#20485c"/>
+    </marker>
+  </defs>
+  <g transform="translate(1 2)">
+    <rect width="180" height="44" rx="4"/>
+    <text x="90" y="18">SpatialRule · DenseRule</text>
+    <text x="90" y="35" class="type">MergeRule</text>
+  </g>
+  <g transform="translate(221 2)" class="base">
+    <rect width="213" height="44" rx="4"/>
+    <text x="106.5" y="18">OpRule</text>
+    <text x="106.5" y="35" class="info">校验形状、估算工作量</text>
+  </g>
+  <g transform="translate(486 2)">
+    <rect width="162" height="44" rx="4"/>
+    <text x="81" y="18">TensorGraph</text>
+    <text x="81" y="35" class="info">保存 OpNode 和形状</text>
+  </g>
+  <g transform="translate(1 76)" class="base">
+    <rect width="180" height="44" rx="4"/>
+    <text x="90" y="18">CostModel</text>
+    <text x="90" y="35" class="info">计算与传输成本接口</text>
+  </g>
+  <g transform="translate(221 76)">
+    <rect width="213" height="44" rx="4"/>
+    <text x="106.5" y="18">CalibratedCostModel</text>
+    <text x="106.5" y="35" class="info">按设备查表或插值</text>
+  </g>
+  <g transform="translate(486 76)">
+    <rect width="162" height="44" rx="4"/>
+    <text x="81" y="18">TaskGraph</text>
+    <text x="81" y="35" class="info">分组、汇总任务耗时</text>
+  </g>
+  <g transform="translate(1 150)" class="base">
+    <rect width="180" height="44" rx="4"/>
+    <text x="90" y="18">GraphPass&lt;T&gt;</text>
+    <text x="90" y="35" class="info">按图类型改写副本</text>
+  </g>
+  <g transform="translate(221 150)">
+    <rect width="213" height="44" rx="4"/>
+    <text x="106.5" y="18">CSEPass · ConvBnFoldPass</text>
+    <text x="106.5" y="35" class="info">分别处理标量图和张量图</text>
+  </g>
+  <g transform="translate(486 150)">
+    <rect width="162" height="44" rx="4"/>
+    <text x="81" y="18">Graph</text>
+    <text x="81" y="35" class="info">保存任务与依赖</text>
+  </g>
+  <g transform="translate(1 224)" class="base">
+    <rect width="180" height="44" rx="4"/>
+    <text x="90" y="18">Scheduler</text>
+    <text x="90" y="35" class="info">返回 Plan</text>
+  </g>
+  <g transform="translate(221 224)">
+    <rect width="213" height="44" rx="4"/>
+    <text x="106.5" y="18">GreedyScheduler</text>
+    <text x="106.5" y="35" class="info">组合优先级与设备选择</text>
+  </g>
+  <g transform="translate(486 224)">
+    <rect width="162" height="44" rx="4"/>
+    <text x="81" y="18">Simulator</text>
+    <text x="81" y="35" class="info">试算、提交和回放</text>
+  </g>
+  <g transform="translate(1 298)">
+    <rect width="180" height="44" rx="4"/>
+    <text x="90" y="18">EFTScheduler</text>
+    <text x="90" y="35" class="type">HEFTScheduler</text>
+  </g>
+  <g transform="translate(221 298)" class="base">
+    <rect width="213" height="44" rx="4"/>
+    <text x="106.5" y="18">TaskPriorityPolicy</text>
+    <text x="106.5" y="35" class="type">DeviceSelectionPolicy</text>
+  </g>
+  <g transform="translate(486 298)">
+    <rect width="162" height="44" rx="4"/>
+    <text x="81" y="18">Result</text>
+    <text x="81" y="35" class="info">时间线与设备负载</text>
+  </g>
+  <path class="edge" d="M181 24H220"/>
+  <path class="edge" d="M221 98H182"/>
+  <path class="edge" d="M221 172H182"/>
+  <path class="edge" d="M221 246H182"/>
+  <path class="edge" d="M181 320H201V282H262V269"/>
+  <path class="edge owns" d="M327 268V298"/>
+  <path class="edge owns" d="M567 268V298"/>
+  <path class="edge uses" d="M486 24H435"/>
+  <path class="edge uses" d="M486 98H435"/>
+  <path class="edge uses" d="M567 76V47"/>
+  <path class="edge uses" d="M567 120V149"/>
+  <path class="edge uses" d="M567 224V195"/>
+  <path class="edge uses" d="M434 246H485"/>
+  <g class="label">
+    <text x="599" y="65">读取</text>
+    <text x="599" y="139">构建</text>
+    <text x="599" y="213">引用</text>
+  </g>
+  <g class="legend">
+    <path class="edge" d="M12 364H50"/><text x="59" y="369">继承，指向基类</text>
+    <path class="edge owns" d="M221 364H260"/><text x="269" y="369">组合，菱形端持有成员</text>
+    <path class="edge uses" d="M463 364H501"/><text x="510" y="369">依赖或调用</text>
+  </g>
+</svg>
+<p><b>图改写。</b>GraphPass&lt;Graph&gt; 的派生类包括 CSEPass。ConvBnFoldPass 继承 GraphPass&lt;TensorGraph&gt;。每次调用有独立 ID，OpNode 用 TensorDesc 保存张量规格，按参数顺序记录输入。</p>
+<p><b>调度与回放。</b>TaskGraph 将校准耗时写入 Device，输入输出固定在 CPU。EFT 沿用拓扑顺序，HEFT 按向上优先级排序并尝试插空。Simulator 检查静态容量和跨设备依赖，PlanExporter 导出每台设备的实际执行顺序。</p>
 <h3>通用导入的边界</h3>
 <p>支持 Conv2d、BatchNorm2d、ReLU、MaxPool2d、AdaptiveAvgPool2d、同形状 Add、Concat、Flatten 和 Linear 的已适配调用形式。C++ 不检查网络名称。单独的四调用残差图复用同一个 ReLU，测试重复调用和分支汇合。依赖值的动态分支、多输入或多输出模型、未知算子、非连续张量及无法安全改写的原地操作不在本次范围内。</p>
 <p>Conv-BN 折叠需要推理统计量和唯一消费者。执行器为被折叠的调用单独生成参数，其余调用仍使用原权重。分组沿单消费者链吸收相邻的 BN 或 ReLU，分叉和汇合保留边界。分组不删除内核，也不扣除仿真示例中的 1 ms。</p>
@@ -217,5 +311,5 @@ python -B tests/runtime_test.py -v</pre><p>硬件和权重要求见 README.md。
 <p><strong>增加设备为何更慢？</strong> 折叠图的纯 GPU 路径只搬运输入与输出，共 606,112 字节。分组 HEFT 需要搬运 4,917,248 字节。模型预测同步模式下分组 HEFT 为 5.68 ms，纯 GPU 为 6.11 ms。实测分别为 12.46 和 8.45 ms，排序反转。模型简化了主机发射、线程等待和页锁定缓冲复制，单靠数据量无法解释全部差值。</p>
 <p><strong>预测误差有多大？</strong> 80 项独立算子与设备规格中，76 项未命中精确查表，平均绝对百分比误差为 19.50%。整图误差另外计算。相同分配与顺序的记录在网页标星，不能据此判定算法优劣。对每轮成对时差进行 2,000 次自助重采样，ResNet-18 的 16 个配对区间都包含零，样本不足以区分对应的策略或传输方式。</p>
 <p><strong>实际发生重叠了吗？</strong> 普通、加宽和加深双分支图各有一份固定混合排程。每种传输模式单独采集一次 GPU 活动。三图两种模式的拷贝与内核交叠均为 0 ms。同步和独立流允许不同程度的并行，本次没有观察到实际交叠。独立采集也会影响发射时机，不用于正式速度排名。</p>
-<p><strong>仿真与真机分开解释。</strong> QUBO、复选和直接时延退火使用基础模拟设备。大规模仿真复跑 2,016 组常规配置和 18 组小图精确对照，校验 48,816 行原始记录、16,272 次独立回放。详细仿真方法见 <a href="methods.md">算法说明</a>。真机结论仅适用于本机、当前输入与执行器。</p><footer>GraphLab　真机实验<span>08 / 08</span></footer></section>
+<p><strong>仿真与真机分开解释。</strong> QUBO、复选和直接时延退火使用基础模拟设备。大规模仿真复跑 2,016 组常规配置和 18 组小图精确对照，校验 48,816 行原始记录、16,272 次独立回放。详细仿真方法见 <a href="docs/methods.md">docs/methods.md</a>。真机结论仅适用于本机、当前输入与执行器。</p><footer>GraphLab　真机实验<span>08 / 08</span></footer></section>
 </html>

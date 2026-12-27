@@ -78,8 +78,8 @@ class GreedyScheduler : public Scheduler {
 public:
     GreedyScheduler(std::string name,std::shared_ptr<const TaskPriorityPolicy> p,
                     std::shared_ptr<const DeviceSelectionPolicy> s,bool gaps=false)
-        : label(name),priority(p),selection(s),insertGaps(gaps) {
-        if (!p || !s) throw std::invalid_argument("缺少调度策略");
+        : label(std::move(name)),priority(std::move(p)),selection(std::move(s)),insertGaps(gaps) {
+        if (!priority || !selection) throw std::invalid_argument("缺少调度策略");
     }
     std::string name() const override { return label; }
     Plan schedule(const Graph&,const Devices&) const override;

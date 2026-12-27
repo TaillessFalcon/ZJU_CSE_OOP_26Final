@@ -1,8 +1,12 @@
 # 面向算力调度的计算图构建与优化
 
+**评审快速导览**　[设计文档 PDF](设计文档.pdf)（第 6 页为 C++ 核心类图）<br>
+课堂展示　[五页汇报与讲稿](课堂汇报.pptx)<br>
+离线报告　[ResNet-18 真机对照](evidence/resnet18_224/report.html) · [七节点仿真](output/report.html)
+
 ## 真机版快速入口
 
-课堂讲解从 [五页汇报与逐页讲稿](课堂汇报.pptx) 开始。查阅 [三页实验汇总](analysis/实验数据汇总.pdf) 可对照 ResNet-18 的 20 组时延、传输开销和跨模型结果。[论文插图与数据表](analysis/README.md) 提供四幅图、六份 CSV 和复算步骤。
+查阅 [三页实验汇总](analysis/实验数据汇总.pdf) 可对照 ResNet-18 的 20 组时延、传输开销和跨模型结果。[论文插图与数据表](analysis/README.md) 提供四幅图、六份 CSV 和复算步骤。
 
 打开 [ResNet-18 离线仪表盘](evidence/resnet18_224/report.html) 查看 16 组调度对照和 4 组基准。选择任意一行，比较预测和真机时间线。也可以查看 [Fire](evidence/fire_56/report.html)、[双分支](evidence/branch_56/report.html)、[宽分支](evidence/wide_56/report.html)、[深分支](evidence/deep_56/report.html) 和 [额外残差图](evidence/residual_56/report.html)。下载后用浏览器打开，GitHub 的源码预览不执行网页脚本。
 
